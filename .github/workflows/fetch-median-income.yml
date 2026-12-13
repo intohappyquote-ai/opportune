@@ -1,0 +1,32 @@
+name: Update Median Income
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 22 * * 0'
+permissions:
+  contents: write
+concurrency:
+  group: government-data
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install parser
+        run: python3 -m pip install beautifulsoup4==4.13.4
+      - name: Verify and update
+        run: python3 scripts/update-median-income.py
+      - name: Commit changes
+        run: |
+          git config user.name opportune-bot
+          git config user.email bot@users.noreply.github.com
+          git add median-income.json
+          if git diff --cached --quiet; then
+            echo 'No changes'
+          else
+            git commit -m 'Update median income'
+            git pull --rebase origin main
+            git push
+          fi
