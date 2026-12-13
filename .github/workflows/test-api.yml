@@ -1,0 +1,46 @@
+name: Test Government API
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test-api:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Test API connection
+        env:
+          API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import json
+          import urllib.request
+          import urllib.parse
+
+          key = os.environ["API_KEY"]
+          if not key:
+              raise SystemExit("API key is missing")
+
+          params = urllib.parse.urlencode({
+              "page": 1,
+              "perPage": 5,
+              "returnType": "JSON",
+              "serviceKey": key
+          })
+
+          url = "https://api.odcloud.kr/api/gov24/v3/serviceList?" + params
+
+          try:
+              with urllib.request.urlopen(url, timeout=30) as response:
+                  data = json.load(response)
+          except Exception as e:
+              raise SystemExit("API connection failed: " + type(e).__name__) from None
+
+          if not isinstance(data.get("data"), list):
+              raise SystemExit("Unexpected API response")
+
+          print("API connection successful")
+          print("Total services:", data.get("totalCount"))
+          for item in data["data"]:
+              print(item.get("서비스명"))
+          PY
