@@ -1,0 +1,127 @@
+name: Update Government Data
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 21 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: government-data
+  cancel-in-progress: false
+
+jobs:
+  fetch-data:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fetch government data
+        env:
+          API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import json
+          import time
+          import urllib.request
+          import urllib.parse
+          from datetime import datetime, timezone
+
+          key = os.environ["API_KEY"]
+          if not key:
+              raise SystemExit("API key missing")
+
+          base = "https://api.odcloud.kr/api/gov24/v3/serviceList"
+          page = 1
+          per_page = 100
+          records = []
+          expected = None
+
+          while True:
+              params = urllib.parse.urlencode({
+                  "page": page,
+                  "perPage": per_page,
+                  "returnType": "JSON",
+                  "serviceKey": key
+              })
+
+              try:
+                  with urllib.request.urlopen(
+                      base + "?" + params, timeout=60
+                  ) as response:
+                      result = json.load(response)
+              except Exception as e:
+                  raise SystemExit(
+                      "Request failed: " + type(e).__name__
+                  ) from None
+
+              items = result.get("data")
+              total = result.get("totalCount")
+
+              if not isinstance(items, list):
+                  raise SystemExit("Invalid API response")
+
+              if not isinstance(total, int) or total <= 0:
+                  raise SystemExit("Invalid total count")
+
+              if expected is None:
+                  expected = total
+
+              if total != expected:
+                  raise SystemExit("Dataset changed during collection")
+
+              if not items:
+                  raise SystemExit("Incomplete collection")
+
+              records.extend(items)
+              print("Page:", page, "Collected:", len(records))
+
+              if len(records) >= expected:
+                  break
+
+              page += 1
+              time.sleep(0.3)
+
+          unique = {}
+          for item in records:
+              service_id = item.get("서비스ID")
+              if not service_id:
+                  raise SystemExit("Missing service ID")
+              unique[service_id] = item
+
+          if len(unique) != expected:
+              raise SystemExit("Dataset count mismatch")
+
+          output = {
+              "source": "행정안전부 공공서비스 혜택 정보",
+              "updatedAt": datetime.now(timezone.utc).isoformat(),
+              "totalCount": len(unique),
+              "data": list(unique.values())
+          }
+
+          with open("opportunities.json.tmp", "w", encoding="utf-8") as f:
+              json.dump(output, f, ensure_ascii=False)
+
+          os.replace("opportunities.json.tmp", "opportunities.json")
+
+          print("Collection successful")
+          print("Total services:", len(unique))
+          PY
+
+      - name: Save updated data
+        run: |
+          git config user.name "opportune-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add opportunities.json
+
+          if git diff --cached --quiet; then
+            echo "No changes"
+          else
+            git commit -m "Update government opportunities"
+            git push
+          fi
