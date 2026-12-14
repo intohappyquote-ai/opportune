@@ -1,0 +1,22 @@
+name: Test Trained Classifier
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install 'sentence-transformers==3.4.1' 'scikit-learn==1.6.1'
+      - run: python scripts/train-classifier.py --model tfidf --output baseline-report.json
+      - run: python scripts/train-classifier.py --model minilm --output minilm-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trained-classifier-comparison
+          path: '*-report.json'
