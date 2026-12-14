@@ -8,7 +8,7 @@ def require(ok,msg):
 o,c=read(a.opportunities),read(a.conditions); rows=o['data']; cond=c['data']; ids=[r['서비스ID'] for r in rows]
 require(len(ids)==len(set(ids))==o['totalCount'],'Invalid opportunity count or duplicate ID')
 require(len(cond)==c['totalCount'] and set(ids)==set(cond),'Condition IDs differ from opportunity IDs')
-keys=['서비스ID','서비스명','서비스목적요약','서비스분야','소관기관명','사용자구분','지원대상','신청기한','신청기한유형','수정일시','조회수','상세조회URL','소관기관유형','소관기관코드']
+keys=['서비스ID','서비스명','서비스목적요약','서비스분야','소관기관명','사용자구분','지원대상','신청기한','신청기한유형','수정일시','등록일시','조회수','상세조회URL','소관기관유형','소관기관코드']
 # Preserve every original field in either index or detail shards.
 index=[]; shards={}; packed={}; codes=sorted(set().union(*(set(r) for r in cond.values()))-{'서비스ID','서비스명'})
 for r in rows:
