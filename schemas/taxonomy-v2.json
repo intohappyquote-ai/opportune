@@ -1,0 +1,139 @@
+{
+  "version": 2,
+  "purpose": {
+    "employment": "취업",
+    "startup": "창업",
+    "education": "교육",
+    "academic": "학업",
+    "housing": "주거",
+    "finance": "금융",
+    "living": "생활",
+    "health": "건강",
+    "culture": "문화·여가",
+    "participation": "참여·경험",
+    "welfare": "돌봄·복지",
+    "agriculture": "농림·어업",
+    "other": "기타"
+  },
+  "support": {
+    "cash": "현금",
+    "finance": "금융",
+    "discount": "비용감면",
+    "goods": "현물",
+    "space": "공간",
+    "education": "교육",
+    "professional": "전문서비스",
+    "activity": "활동기회",
+    "employment": "고용기회",
+    "voucher": "이용권"
+  },
+  "target": {
+    "youth": "청년",
+    "student": "대학생",
+    "employee": "직장인",
+    "jobseeker": "구직자",
+    "entrepreneur": "창업자",
+    "small_business": "소상공인",
+    "farmer_fisher": "농어업인",
+    "senior": "고령자",
+    "general": "일반시민"
+  },
+  "sourceMappings": {
+    "gov24": {
+      "생활안정": [
+        "living",
+        "finance",
+        "welfare"
+      ],
+      "농림축산어업": [
+        "agriculture"
+      ],
+      "보육·교육": [
+        "welfare",
+        "education",
+        "academic"
+      ],
+      "보건·의료": [
+        "health"
+      ],
+      "임신·출산": [
+        "health",
+        "welfare"
+      ],
+      "고용·창업": [
+        "employment",
+        "startup"
+      ],
+      "문화·환경": [
+        "culture",
+        "living"
+      ],
+      "행정·안전": [
+        "living",
+        "other"
+      ],
+      "보호·돌봄": [
+        "welfare"
+      ],
+      "주거·자립": [
+        "housing",
+        "living",
+        "finance"
+      ]
+    },
+    "youth": {
+      "일자리": [
+        "employment",
+        "startup"
+      ],
+      "교육": [
+        "education",
+        "academic"
+      ],
+      "주거": [
+        "housing"
+      ],
+      "금융·복지·문화": [
+        "finance",
+        "welfare",
+        "culture"
+      ],
+      "참여·권리": [
+        "participation"
+      ]
+    },
+    "kstartup": {
+      "시설ㆍ공간ㆍ보육": [
+        "startup"
+      ],
+      "사업화": [
+        "startup"
+      ],
+      "멘토링ㆍ컨설팅ㆍ교육": [
+        "startup"
+      ],
+      "행사ㆍ네트워크": [
+        "startup"
+      ],
+      "창업교육": [
+        "startup"
+      ],
+      "글로벌": [
+        "startup"
+      ],
+      "인력": [
+        "startup"
+      ],
+      "판로ㆍ해외진출": [
+        "startup"
+      ],
+      "기술개발(R&amp;D)": [
+        "startup"
+      ],
+      "융자ㆍ보증": [
+        "startup"
+      ]
+    }
+  },
+  "policy": "All mappings are candidates, not confirmed tags or eligibility. Empty means unknown."
+}
