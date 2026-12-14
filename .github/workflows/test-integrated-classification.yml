@@ -1,0 +1,43 @@
+name: Test Integrated Classification
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          python -m pip install jsonschema
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install sentence-transformers
+      - name: Collect external sources
+        env:
+          DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
+          YOUTH_API_KEY: ${{ secrets.YOUTH_API_KEY }}
+        run: |
+          python scripts/fetch-kstartup.py
+          python scripts/fetch-youth.py
+      - name: Normalize and merge
+        run: |
+          python scripts/normalize-government.py
+          python scripts/normalize-kstartup.py --input kstartup-collection-output/announcements.json
+          python scripts/normalize-youth.py --input youth-collection/policies.json
+          python scripts/merge-opportunities.py --output normalized/merged.json
+      - name: Generate independent classification candidates
+        run: |
+          python scripts/map-source-categories.py --output experiment/source.json
+          python scripts/classify-rules.py --output experiment/rules.json
+          python scripts/classify-semantic.py --output experiment/semantic.json --limit 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: integrated-classification-test
+          path: experiment/*.json
+          retention-days: 3
+          if-no-files-found: error
