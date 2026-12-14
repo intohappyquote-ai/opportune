@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OPPORTUNE opportunity v1",
+  "type": "object",
+  "required": ["schemaVersion", "id", "title", "type", "provider", "source", "eligibility", "application", "dates"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "id": {"type": "string", "pattern": "^[a-z0-9_-]+:.+$"},
+    "legacyId": {"type": ["string", "null"]},
+    "title": {"type": "string", "minLength": 1},
+    "summary": {"type": ["string", "null"]},
+    "type": {"enum": ["benefit", "scholarship", "job", "internship", "training", "startup", "housing", "contest", "activity", "other", "unknown"]},
+    "categories": {"type": "array", "items": {"type": "string"}},
+    "provider": {"type": "object", "required": ["name", "kind"], "properties": {"name": {"type": "string"}, "kind": {"enum": ["government", "local_government", "public", "company", "foundation", "university", "nonprofit", "unknown"]}}},
+    "source": {"type": "object", "required": ["key", "recordId", "url", "collectedAt", "reuseStatus"], "properties": {"key": {"type": "string", "pattern": "^[a-z0-9_-]+$"}, "recordId": {"type": "string"}, "url": {"type": ["string", "null"], "pattern": "^https?://"}, "collectedAt": {"type": "string", "format": "date-time"}, "reuseStatus": {"enum": ["verified", "restricted", "unverified"]}, "licenseUrl": {"type": ["string", "null"]}}},
+    "eligibility": {"type": "object", "required": ["text", "age", "regions", "classification"], "properties": {"text": {"type": ["string", "null"]}, "age": {"type": ["object", "null"], "required": ["min", "max", "basis"], "properties": {"min": {"type": ["integer", "null"], "minimum": 0}, "max": {"type": ["integer", "null"], "minimum": 0}, "basis": {"enum": ["source_classification", "explicit_rule"]}}}, "regions": {"type": ["array", "null"], "items": {"type": "string"}}, "classification": {"type": ["object", "null"]}}},
+    "application": {"type": "object", "required": ["url", "periodText", "start", "end", "status"], "properties": {"url": {"type": ["string", "null"], "pattern": "^https?://"}, "periodText": {"type": ["string", "null"]}, "start": {"type": ["string", "null"], "format": "date"}, "end": {"type": ["string", "null"], "format": "date"}, "status": {"enum": ["dated", "always", "not_required", "unknown"]}}},
+    "dates": {"type": "object", "required": ["registered", "modified"], "properties": {"registered": {"type": ["string", "null"], "format": "date"}, "modified": {"type": ["string", "null"], "format": "date"}}},
+    "searchTerms": {"type": "array", "items": {"type": "string"}}
+  }
+}
