@@ -1,0 +1,24 @@
+name: Test AI Classifier Comparison
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install 'sentence-transformers>=3,<6' 'transformers>=4.48,<5' sentencepiece protobuf
+      - name: Compare models
+        run: python scripts/compare-classifiers.py --limit 100 --output /tmp/comparison.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: classifier-comparison
+          path: /tmp/comparison.json
