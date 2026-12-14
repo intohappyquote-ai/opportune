@@ -26,13 +26,19 @@ def main():
         from transformers import pipeline
         import torch
         torch.set_num_threads(2)
-        t=time.monotonic();m=SentenceTransformer(base.MODEL,device='cpu',trust_remote_code=False);old=dict(base.classify(items,m));timings['baselineSeconds']=round(time.monotonic()-t,2);del m
-        t=time.monotonic();clf=pipeline('zero-shot-classification',model=MODEL,device=-1,trust_remote_code=False)
+        print('Loading MiniLM',flush=True);t=time.monotonic();m=SentenceTransformer(base.MODEL,device='cpu',trust_remote_code=False);old=dict(base.classify(items,m));timings['baselineSeconds']=round(time.monotonic()-t,2);del m
+        print('MiniLM complete:',timings,flush=True);print('Loading NLI model',flush=True);t=time.monotonic();clf=pipeline('zero-shot-classification',model=MODEL,device=-1,trust_remote_code=False)
         reverse={v:k for k,v in LABELS.items()}
         texts=[title+'\n'+body[:900] for _,title,body in items]
-        for row,pred in zip(result,clf(texts,candidate_labels=list(reverse),hypothesis_template='이 사업은 {}이다.',multi_label=True,batch_size=4)):
+        print('NLI model ready; load seconds:',round(time.monotonic()-t,2),flush=True)
+        for i,(row,txt) in enumerate(zip(result,texts),1):
+            start=time.monotonic()
+            pred=clf(txt,candidate_labels=list(reverse),hypothesis_template='이 사업은 {}이다.',multi_label=True,batch_size=4)
             scores={reverse[k]:round(float(v),5) for k,v in zip(pred['labels'],pred['scores'])};row['baseline']=old[row['id']];row['nliScores']=scores;row['nliTypes']=[k for k,v in scores.items() if v>=.8] or ['unknown']
+            row['nliInferenceSeconds']=round(time.monotonic()-start,2)
+            print(f'NLI {i}/{len(result)}: {row["nliInferenceSeconds"]}s',flush=True)
+            dest=Path(a.output);tmp=dest.with_suffix('.tmp');tmp.write_text(json.dumps({'partial':True,'completed':i,'total':len(result),'data':result},ensure_ascii=False,indent=2));tmp.replace(dest)
         timings['nliSeconds']=round(time.monotonic()-t,2)
         assert all('nliScores' in r for r in result)
-    Path(a.output).write_text(json.dumps({'sampleSeed':42,'model':MODEL,'threshold':.8,'timings':timings,'data':result},ensure_ascii=False,indent=2));print('Records:',len(result),'Timings:',timings)
+    Path(a.output).write_text(json.dumps({'partial':False,'sampleSeed':42,'model':MODEL,'threshold':.8,'timings':timings,'data':result},ensure_ascii=False,indent=2));print('Records:',len(result),'Timings:',timings)
 if __name__=='__main__':main()
