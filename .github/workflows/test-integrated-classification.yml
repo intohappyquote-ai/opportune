@@ -39,9 +39,15 @@ jobs:
         run: |
           python scripts/classify-hybrid.py --source experiment/source.json --rules experiment/rules.json --semantic experiment/semantic.json --output experiment/hybrid.json
           python scripts/check-hybrid.py experiment/hybrid.json experiment/source.json experiment/rules.json experiment/semantic.json
+      - name: Build internal unified search index
+        run: python scripts/build-unified-search.py
       - uses: actions/upload-artifact@v4
         with:
           name: integrated-classification-test
-          path: experiment/*.json
+          path: |
+            experiment/source.json
+            experiment/rules.json
+            experiment/semantic.json
+            experiment/hybrid.json
           retention-days: 3
           if-no-files-found: error
