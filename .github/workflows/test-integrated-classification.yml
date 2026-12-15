@@ -35,6 +35,10 @@ jobs:
           python scripts/map-source-categories.py --output experiment/source.json
           python scripts/classify-rules.py --output experiment/rules.json
           python scripts/classify-semantic.py --output experiment/semantic.json --limit 90
+      - name: Combine classification evidence
+        run: |
+          python scripts/classify-hybrid.py --source experiment/source.json --rules experiment/rules.json --semantic experiment/semantic.json --output experiment/hybrid.json
+          python scripts/check-hybrid.py experiment/hybrid.json experiment/source.json experiment/rules.json experiment/semantic.json
       - uses: actions/upload-artifact@v4
         with:
           name: integrated-classification-test
