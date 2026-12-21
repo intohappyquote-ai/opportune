@@ -1,11 +1,18 @@
 """Build a compact search index; publication is opt-in and license-gated."""
 import argparse
+import importlib.util
 import json
 import os
 import tempfile
 from pathlib import Path
 
-def build(dataset, hybrid, publish=False):
+_spec = importlib.util.spec_from_file_location("publication_policy", Path(__file__).with_name("publication-policy.py"))
+_policy = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_policy)
+
+def build(dataset, hybrid, publish=False, registry=None):
+    if publish and not isinstance(registry, dict):
+        raise ValueError("Publication requires a source reuse registry")
     rows = dataset["data"]
     tags = {r["id"]: r for r in hybrid["data"]}
     ids = {r["id"] for r in rows}
@@ -14,12 +21,16 @@ def build(dataset, hybrid, publish=False):
     output = []
     excluded = 0
     for r in rows:
-        if publish and r["source"]["reuseStatus"] != "verified":
-            excluded += 1
+        if publish:
+            projected = _policy.public_record(r, registry)
+            if projected is None:
+                excluded += 1
+            else:
+                output.append(projected)
             continue
         t = tags[r["id"]]
         output.append({
-            "id": r["id"], "title": r["title"], "summary": r.get("summary"),
+            "id": r["id"], "title": r["title"], "type": r.get("type", "unknown"), "summary": r.get("summary"),
             "provider": r["provider"], "source": r["source"],
             "categories": r.get("categories", []),
             "purposeCandidates": t["purposeCandidates"],
@@ -39,8 +50,9 @@ def main():
     p.add_argument("--hybrid", default="experiment/hybrid.json")
     p.add_argument("--output", default="experiment/search-index.json")
     p.add_argument("--publish", action="store_true")
+    p.add_argument("--registry", default="schemas/source-reuse-registry.json")
     a = p.parse_args()
-    result = build(*(json.loads(Path(x).read_text(encoding="utf-8")) for x in (a.input, a.hybrid)), publish=a.publish)
+    result = build(*(json.loads(Path(x).read_text(encoding="utf-8")) for x in (a.input, a.hybrid)), publish=a.publish, registry=json.loads(Path(a.registry).read_text(encoding="utf-8")) if a.publish else None)
     dest = Path(a.output)
     dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=dest.parent, delete=False) as f:
