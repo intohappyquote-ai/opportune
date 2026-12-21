@@ -66,9 +66,13 @@ def package(root,dest):
             shutil.copyfile(src,out)
         # The app requests this optional feed. Leave it absent until approved.
         (temp/'.nojekyll').write_text('',encoding='utf-8')
-        total=sum(p.stat().st_size for p in temp.rglob('*') if p.is_file())
+        sizes=[p.stat().st_size for p in temp.rglob('*') if p.is_file()]
+        if len(sizes)>20000 or max(sizes,default=0)>25*1024*1024:
+            raise ValueError('Cloudflare Free static asset limit exceeded')
+        total=sum(sizes)
         temp.rename(dest)
-        return {'records':len(ids),'files':len(files)+1,'bytes':total,'externalFeedIncluded':False}
+        return {'records':len(ids),'files':len(sizes),'bytes':total,
+                'maxFileBytes':max(sizes,default=0),'externalFeedIncluded':False}
     finally:
         if temp.exists():
             shutil.rmtree(temp)
