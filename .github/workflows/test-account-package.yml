@@ -1,0 +1,53 @@
+name: Account package verification
+on:
+  push:
+    branches: [dev/account-auth]
+    paths:
+      - '.github/workflows/test-account-package.yml'
+      - 'scripts/package-static-site.py'
+      - 'web/account.mjs'
+      - 'web/auth-config.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Check disabled auth package
+        run: |
+          python3 scripts/package-static-site.py --output /tmp/opportune-static
+          test -f /tmp/opportune-static/web/account.mjs
+          test -f /tmp/opportune-static/web/auth-config.json
+          test ! -e /tmp/opportune-static/web/vendor
+      - name: Verify configuration guards and official browser SDK in temporary folder
+        run: |
+          python3 - <<'PY'
+          import importlib.util
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          spec=importlib.util.spec_from_file_location('packager','scripts/package-static-site.py')
+          m=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(m)
+          assert m.validate_auth({'enabled':False,'projectUrl':'','publishableKey':'','siteOrigin':m.AUTH_ORIGIN}) is False
+          for key in ['sb_secret_fake','service_role_fake']:
+              try:
+                  m.validate_auth({'enabled':True,'projectUrl':'https://example.supabase.co','publishableKey':key,'siteOrigin':m.AUTH_ORIGIN})
+              except ValueError:
+                  pass
+              else:
+                  raise AssertionError('Unsafe key accepted')
+          with TemporaryDirectory() as d:
+              dest=Path(d)/'vendor'
+              m.install_auth_sdk(dest)
+              assert (dest/'supabase.js').stat().st_size>0
+              assert (dest/'LICENSE').stat().st_size>0
+          print('Disabled package and isolated SDK preparation passed; no deployment')
+          PY
