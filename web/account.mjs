@@ -1,0 +1,86 @@
+// The account panel is independent of public search and local bookmarks.
+export function validateConfig(c,origin){
+ if(!c||c.enabled!==true)return null;
+ if(c.siteOrigin!==origin||!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(c.projectUrl)||
+    !/^sb_publishable_[A-Za-z0-9_-]+$/.test(c.publishableKey))throw Error('Invalid public auth configuration');
+ return c;
+}
+export function oauthOptions(origin){
+ return {provider:'google',options:{redirectTo:origin+'/#profile'}};
+}
+export function createAccountController(client,view,origin){
+ let generation=0,busy=false,verifiedUser=null;
+ const show=(status,user=null)=>view({status,user,busy});
+ async function refresh(){
+  const id=++generation;
+  try{
+   const {data:session,error:sessionError}=await client.auth.getSession();
+   if(id!==generation)return;
+   if(sessionError)throw sessionError;
+   if(!session?.session){verifiedUser=null;show('guest');return}
+   const {data,error}=await client.auth.getUser();
+   if(id!==generation)return;
+   if(error||!data?.user?.id)throw Error('Session verification failed');
+   verifiedUser={id:data.user.id,email:typeof data.user.email==='string'?data.user.email:''};
+   show('signed-in',verifiedUser);
+  }catch{if(id===generation){verifiedUser=null;show('error')}}
+ }
+ async function signIn(){
+  if(busy||verifiedUser)return;
+  busy=true;show('guest');
+  try{
+   const {error}=await client.auth.signInWithOAuth(oauthOptions(origin));
+   if(error)throw error;
+  }catch{busy=false;show('error')}
+ }
+ async function signOut(){
+  if(busy)return;
+  busy=true;++generation;show(verifiedUser?'signed-in':'guest',verifiedUser);
+  try{
+   const {error}=await client.auth.signOut({scope:'local'});
+   if(error)throw error;
+   verifiedUser=null;
+   busy=false;await refresh();
+  }catch{busy=false;show('error')}
+ }
+ const {data:{subscription}}=client.auth.onAuthStateChange(()=>{
+  // Do not call SDK auth methods directly within this callback.
+  setTimeout(()=>{if(!busy)void refresh()},0);
+ });
+ return {refresh,signIn,signOut,dispose(){++generation;subscription.unsubscribe()}};
+}
+async function loadSdk(){
+ await new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src=new URL('./vendor/supabase.js',import.meta.url).href;
+  script.onload=resolve;script.onerror=()=>reject(Error('SDK unavailable'));
+  document.head.append(script);
+ });
+ if(typeof globalThis.supabase?.createClient!=='function')throw Error('SDK unavailable');
+ return globalThis.supabase.createClient;
+}
+export async function bootAccount(doc=document){
+ const panel=doc.getElementById('accountPanel');
+ if(!panel)return;
+ const status=doc.getElementById('accountStatus'),login=doc.getElementById('googleSignIn'),
+ logout=doc.getElementById('accountSignOut');
+ const paint=({status:state,user,busy})=>{
+  login.hidden=state==='signed-in';logout.hidden=state!=='signed-in';
+  login.disabled=busy;logout.disabled=busy;
+  status.textContent=state==='signed-in'?'로그인됨'+(user?.email?' · '+user.email:'')+' · 저장·프로필은 아직 이 기기에만 보관됩니다.':
+   state==='error'?'계정 연결을 확인하지 못했습니다. 새로고침 후 다시 시도하세요. 일반 검색은 이용할 수 있습니다.':
+   'Google 계정으로 로그인할 수 있습니다. 로그인 없이도 기회를 탐색할 수 있습니다.';
+ };
+ try{
+  const r=await fetch(new URL('./auth-config.json',import.meta.url),{cache:'no-store',signal:AbortSignal.timeout(5000)});
+  if(!r.ok)throw Error('Config unavailable');
+  const config=validateConfig(await r.json(),location.origin);
+  if(!config){status.textContent='계정 기능 준비 중 · 현재는 로그인 없이 이용할 수 있습니다.';return}
+  const createClient=await loadSdk();
+  const client=createClient(config.projectUrl,config.publishableKey,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'opportune-auth-v1'}});
+  const controller=createAccountController(client,paint,location.origin);
+  login.onclick=()=>void controller.signIn();logout.onclick=()=>void controller.signOut();
+  await controller.refresh();
+ }catch{status.textContent='계정 기능을 사용할 수 없습니다. 일반 검색은 계속 이용할 수 있습니다.';login.hidden=true;logout.hidden=true}
+}
+if(typeof document!=='undefined')void bootAccount();
