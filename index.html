@@ -22,7 +22,7 @@ import {queryTerms,compileTerms,scoreFields,legacySearchFields,norm} from './web
 const searchDoc=legacySearchFields;
 const searchQuery=compileTerms;
 function searchScore(doc,terms){return scoreFields(doc,terms).score}
-function markSearch(node,value,terms){let t=String(value??'');let words=terms.flatMap(x=>[x.w,...x.alt]).filter(Boolean).sort((a,b)=>b.length-a.length);if(!words.length){node.textContent=t;return}let re=new RegExp(words.map(w=>[...w].join('\\s*')).join('|'),'giu');let last=0;for(let m of t.matchAll(re)){node.append(document.createTextNode(t.slice(last,m.index)),el('mark',m[0]));last=m.index+m[0].length}node.append(document.createTextNode(t.slice(last)))}
+function markSearch(node,value,terms){let t=String(value??'');node.replaceChildren();let words=terms.flatMap(x=>[x.w,...x.alt]).filter(Boolean).sort((a,b)=>b.length-a.length);if(!words.length){node.textContent=t;return}let re=new RegExp(words.map(w=>[...w].join('\\s*')).join('|'),'giu');let last=0;for(let m of t.matchAll(re)){node.append(document.createTextNode(t.slice(last,m.index)),el('mark',m[0]));last=m.index+m[0].length}node.append(document.createTextNode(t.slice(last)))}
 
 let liteManifest=null,detailCache=new Map();
 async function jsonFetch(path){let r=await fetch(path);if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
