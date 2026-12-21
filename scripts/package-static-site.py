@@ -16,7 +16,8 @@ ROOT=Path(__file__).resolve().parents[1]
 FILES=['index.html','opportunities.json','conditions.json','median-income.json',
        'lite/index.json','lite/conditions-lite.json',
        'web/unified-search.mjs','web/external-feed.mjs',
-       'web/interest-recommendations.mjs','web/opportunity-tracker.mjs']
+       'web/interest-recommendations.mjs','web/opportunity-tracker.mjs',
+       'web/account.mjs','web/auth-config.json']
 
 def read(p):
     return json.loads(p.read_text(encoding='utf-8'))
@@ -40,6 +41,9 @@ def package(root,dest):
     if idx['updatedAt']!=legacy['updatedAt'] or cond['updatedAt']!=full_cond['updatedAt']:
         raise ValueError('Snapshot timestamp mismatch')
     files=list(FILES)
+    auth=read(root/'web/auth-config.json')
+    if auth.get('enabled') is True:
+        raise ValueError('Account SDK and production configuration must be validated before enabling authentication')
     seen=set()
     for bucket,path in idx['detailShards'].items():
         if not re.fullmatch(r'[a-f0-9]{2}',bucket) or not re.fullmatch(r'details/'+bucket+r'-[a-f0-9]{24}\.json',path):
