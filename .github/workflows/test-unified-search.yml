@@ -4,6 +4,10 @@ on:
     branches:
       - dev/mvp-integration
     paths:
+      - 'scripts/publication-policy.py'
+      - 'scripts/build-unified-search.py'
+      - 'schemas/source-reuse-registry.json'
+      - 'tests/test_publication_policy.py'
       - 'scripts/classify-semantic.py'
       - 'tests/test_semantic_cache.py'
       - 'index.html'
@@ -13,6 +17,10 @@ on:
       - '.github/workflows/test-unified-search.yml'
   pull_request:
     paths:
+      - 'scripts/publication-policy.py'
+      - 'scripts/build-unified-search.py'
+      - 'schemas/source-reuse-registry.json'
+      - 'tests/test_publication_policy.py'
       - 'scripts/classify-semantic.py'
       - 'tests/test_semantic_cache.py'
       - 'index.html'
@@ -35,6 +43,8 @@ jobs:
       - run: node tests/unified-search.test.mjs
       - name: Test semantic cache without model downloads
         run: python3 tests/test_semantic_cache.py
+      - name: Test commercial publication policy
+        run: python3 tests/test_publication_policy.py
       - name: Install browser test dependency
         run: |
           npm install --no-save --no-package-lock playwright
