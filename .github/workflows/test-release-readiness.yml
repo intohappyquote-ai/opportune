@@ -1,0 +1,44 @@
+name: Release readiness smoke test
+on:
+  push:
+    branches: [dev/mvp-integration]
+    paths:
+      - '.github/workflows/test-release-readiness.yml'
+      - 'tests/release-smoke.test.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-readiness
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          path: release-snapshot
+          persist-credentials: false
+          sparse-checkout: lite
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Check release with actual dataset
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/opportune-release.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" || true' EXIT
+          for i in {1..20}; do
+            if curl -fsS http://127.0.0.1:8765/index.html >/dev/null; then break; fi
+            sleep 1
+          done
+          node tests/release-smoke.test.mjs
