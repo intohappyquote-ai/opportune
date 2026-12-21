@@ -17,6 +17,13 @@ try {
   await page.route('**/publication/kstartup.json',r=>r.fulfill({status:404,body:'not available'}));
   await page.goto('http://127.0.0.1:8765/index.html');
   await page.locator('#homeCount').getByText('전국 지원사업 3건',{exact:false}).waitFor();
+  assert.equal(await page.locator('nav button svg').count(),5);
+  assert.match(await page.locator('#homeCategories button').filter({hasText:'주거·자립'}).textContent(),/2건/);
+  await page.locator('[data-query="장학금"]').click();
+  await page.waitForFunction(()=>document.querySelector('#results h2')?.textContent==='청년 장학금');
+  assert.equal(await page.locator('#results article').count(),1);
+  assert.equal(await page.locator('#results .period-pill.always').count(),1);
+  await page.locator('nav [data-go="home"]').click();
   await page.locator('#homeQuery').fill('경주월세');
   await page.locator('#homeSearch button').click();
   await page.waitForFunction(()=>document.querySelector('#results h2')?.textContent==='청년 임차료 지원');
@@ -75,7 +82,10 @@ try {
   assert.equal(await page.locator('#savedDashboard').isVisible(),true);
   assert.match(await page.locator('#savedSummary').textContent(),/저장 1건/);
   assert.match(await page.locator('#missingSaved').textContent(),/1건/);
-  await page.locator('#savedFilter').selectOption('urgent');
+  assert.equal(await page.locator('#savedTotal').textContent(),'1');
+  assert.equal(await page.locator('#categoryChips').isVisible(),false);
+  await page.locator('[data-saved-filter="urgent"]').click();
+  assert.equal(await page.locator('#savedFilter').inputValue(),'urgent');
   assert.equal(await page.locator('#results article').count(),0);
   await page.locator('#savedFilter').selectOption('available');
   assert.equal(await page.locator('#results article').count(),1);
@@ -84,6 +94,15 @@ try {
   assert.match(await page.locator('#newSinceStatus').textContent(),/기준일:/);
   assert.equal(await page.locator('#newSinceResults article').count(),0);
   assert.ok(Number.isInteger(await page.evaluate(()=>JSON.parse(localStorage.getItem('opportune-checked-day')))));
+  for(const width of [320,390,768,1024,1440]){
+    await page.setViewportSize({width,height:844});
+    for(const view of ['home','explore','personal','saved','profile']){
+      await page.locator('nav [data-go="'+view+'"]').click();
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false,'horizontal overflow '+view+' at '+width);
+    }
+  }
+  assert.deepEqual(errors,[]);
+  console.log('UI refresh checks passed: quick search, category counts, saved metrics, five viewports and five views');
   console.log('Saved deadline filters, missing records, and check date passed');
   console.log('External feed tests passed: approved fixture, official link details, saved records, internal feed rejection and government fallback');
 } finally { await browser.close(); }
