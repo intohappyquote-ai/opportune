@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+
+// Synthetic records only. No real API keys or third-party data.
+const rows = [
+  {'서비스ID':'a','서비스명':'청년 임차료 지원','서비스목적요약':'주거비 지원','소관기관명':'경상북도 경주시','소관기관유형':'시군구','서비스분야':'주거·자립','지원대상':'경주시 거주 청년','신청기한':'상시 신청','수정일시':'2026-12-01','등록일시':'2026-12-01'},
+  {'서비스ID':'b','서비스명':'청년 월세 지원','서비스목적요약':'주거비 지원','소관기관명':'서울특별시','소관기관유형':'광역시도','서비스분야':'주거·자립','지원대상':'서울특별시 거주 청년','신청기한':'상시 신청','수정일시':'2026-12-01'},
+  {'서비스ID':'c','서비스명':'청년 장학금','서비스목적요약':'학비 지원','소관기관명':'교육부','소관기관유형':'중앙행정기관','서비스분야':'보육·교육','지원대상':'전국 국민','신청기한':'상시 신청','수정일시':'2026-12-01'}
+];
+const browser=await chromium.launch({headless:true});
+try {
+  const page=await browser.newPage({viewport:{width:390,height:844}});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/lite/index.json',r=>r.fulfill({status:404,body:'not found'}));
+  await page.route('**/opportunities.json',r=>r.fulfill({json:{data:rows,totalCount:rows.length,updatedAt:'2026-12-21T00:00:00Z'}}));
+  await page.goto('http://127.0.0.1:8765/index.html');
+  await page.locator('#homeCount').getByText('전국 지원사업 3건',{exact:false}).waitFor();
+  await page.locator('#homeQuery').fill('경주월세');
+  await page.locator('#homeSearch button').click();
+  await page.waitForFunction(()=>document.querySelector('#results h2')?.textContent==='청년 임차료 지원');
+  assert.equal(await page.locator('#results article').count(),1);
+  await page.locator('#results article button').filter({hasText:'저장'}).click();
+  await page.locator('nav [data-go="saved"]').click();
+  assert.equal(await page.locator('#results h2').textContent(),'청년 임차료 지원');
+  await page.locator('nav [data-go="explore"]').click();
+  await page.locator('#q').fill('청년 장학금 신청하고 싶어');
+  await page.waitForFunction(()=>document.querySelector('#results h2')?.textContent==='청년 장학금');
+  assert.equal(await page.locator('#results article').count(),1);
+  await page.locator('#q').fill('!!!');
+  await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('0건'));
+  assert.equal(await page.locator('#results article').count(),0);
+  await page.locator('#filterResetTop').click();
+  assert.equal(await page.locator('#results article').count(),3);
+  await page.locator('nav [data-go="profile"]').click();
+  assert.equal(await page.locator('#view-profile').isVisible(),true);
+  assert.deepEqual(errors,[]);
+  console.log('Mobile-sized browser smoke test passed: home, region query, save, natural query, punctuation, reset, profile');
+} finally { await browser.close(); }
