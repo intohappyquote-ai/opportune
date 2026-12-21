@@ -60,6 +60,16 @@ try {
   await page.goto('http://127.0.0.1:8765/index.html?feed='+encodeURIComponent(String(++feedScenario))+'#explore');
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('3건'));
   assert.equal(await page.locator('#results article').count(),3);
+  await page.locator('nav [data-go="profile"]').click();
+  await page.locator('#interestChoices input[value="academic"]').check();
+  await page.locator('#match').click();
+  await page.locator('#view-personal').waitFor({state:'visible'});
+  assert.equal(await page.locator('#interestResults article').count(),1);
+  assert.match(await page.locator('#interestResults').textContent(),/청년 장학금/);
+  await page.locator('#interestAll').click();
+  assert.equal(await page.locator('#results article').count(),1);
+  assert.match(await page.locator('#results h2').textContent(),/청년 장학금/);
   assert.deepEqual(errors,[]);
+  console.log('Interest-only profile and exact recommendation list passed');
   console.log('External feed tests passed: approved fixture, official link details, saved records, internal feed rejection and government fallback');
 } finally { await browser.close(); }
