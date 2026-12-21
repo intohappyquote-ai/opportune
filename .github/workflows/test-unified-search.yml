@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - dev/mvp-integration
+      - dev/ui-refresh
     paths:
       - 'scripts/publication-policy.py'
       - 'scripts/build-unified-search.py'
