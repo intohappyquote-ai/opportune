@@ -4,11 +4,15 @@ on:
     branches:
       - dev/mvp-integration
     paths:
+      - 'index.html'
+      - 'tests/homepage-search.test.mjs'
       - 'web/unified-search.mjs'
       - 'tests/unified-search.test.mjs'
       - '.github/workflows/test-unified-search.yml'
   pull_request:
     paths:
+      - 'index.html'
+      - 'tests/homepage-search.test.mjs'
       - 'web/unified-search.mjs'
       - 'tests/unified-search.test.mjs'
       - '.github/workflows/test-unified-search.yml'
@@ -18,10 +22,24 @@ permissions:
 jobs:
   regression:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
       - run: node tests/unified-search.test.mjs
+      - name: Install browser test dependency
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Test homepage in Chromium
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/opportune-test-server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" || true' EXIT
+          for i in {1..20}; do
+            if curl -fsS http://127.0.0.1:8765/index.html > /dev/null; then break; fi
+            sleep 1
+          done
+          node tests/homepage-search.test.mjs
