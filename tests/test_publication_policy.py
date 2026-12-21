@@ -19,6 +19,7 @@ HYBRID={'data':[{'id':ROW['id'],'purposeCandidates':[{'tag':'startup'}],'support
 class PolicyTests(unittest.TestCase):
     def setUp(self):
         self.registry=deepcopy(REGISTRY)
+        self.registry['sources']['kstartup']['status']='pending_field_review'
         self.row=deepcopy(ROW)
     def build(self, publish=True):
         return b.build({'data':[self.row]},HYBRID,publish,self.registry)
