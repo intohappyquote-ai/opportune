@@ -37,11 +37,13 @@ try {
   assert.equal(await page.locator('#view-profile').isVisible(),true);
   assert.deepEqual(errors,[]);
   console.log('Mobile-sized browser smoke test passed: home, region query, save, natural query, punctuation, reset, profile');
+  let feedScenario=0;
   const externalRow={id:'kstartup:fixture',title:'청년 창업 지원 테스트',type:'startup',summary:null,provider:{name:'테스트 기관'},source:{key:'kstartup',recordId:'fixture',url:'https://www.k-startup.go.kr/example',licenseUrl:'https://www.data.go.kr/data/15125364/openapi.do',reuseStatus:'verified',collectedAt:'2026-12-21T00:00:00Z'},categories:[],eligibility:{text:null,classification:null},application:{status:'dated',start:'2026-12-01',end:'2026-12-31'}};
   const feed={schemaVersion:1,taxonomyVersion:2,mode:'publication',totalCount:1,data:[externalRow]};
   await page.unroute('**/publication/kstartup.json');
   await page.route('**/publication/kstartup.json',r=>r.fulfill({json:feed}));
-  await page.goto('http://127.0.0.1:8765/index.html#explore');
+  // Force a new document load; changing only the fragment does not refetch the feed.
+  await page.goto('http://127.0.0.1:8765/index.html?feed='+encodeURIComponent(String(++feedScenario))+'#explore');
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('4건'));
   await page.locator('#q').fill('창업');
   await page.waitForFunction(()=>document.querySelector('#results h2')?.textContent==='청년 창업 지원 테스트');
@@ -54,7 +56,8 @@ try {
   assert.equal(await page.locator('#results article').count(),2);
   await page.unroute('**/publication/kstartup.json');
   await page.route('**/publication/kstartup.json',r=>r.fulfill({json:{...feed,mode:'internal'}}));
-  await page.goto('http://127.0.0.1:8765/index.html#explore');
+  // Force a new document load; changing only the fragment does not refetch the feed.
+  await page.goto('http://127.0.0.1:8765/index.html?feed='+encodeURIComponent(String(++feedScenario))+'#explore');
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('3건'));
   assert.equal(await page.locator('#results article').count(),3);
   assert.deepEqual(errors,[]);
