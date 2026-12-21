@@ -1,0 +1,42 @@
+import { prepareIndex, preparePublicIndex, search, deadlineStatus, queryTerms, compileTerms, scoreFields, legacySearchFields, norm } from "../web/unified-search.mjs";
+
+function runTests(prepareIndex,search,deadlineStatus){let passed=0;function check(name,condition){if(!condition)throw Error(name);passed++;}function row(id,title,summary,source,purposeCandidates=[],application={status:"unknown"}){return {id,title,summary,source:{key:source},purposeCandidates,application,provider:{name:"테스트 기관"},eligibility:{text:""},dates:{modified:"2026-12-01"}}}const rows=[row("gov24:1","경주 청년 월세 지원","주거비 지원","gov24",[{tag:"housing",status:"evidence_candidate"}],{status:"dated",start:"2026-12-01",end:"2026-12-31"}),row("youth:2","청년 임차료 지원","경주 거주 청년","youth",[{tag:"housing",status:"review"}]),row("kstartup:3","창업 교육","예비창업자 교육","kstartup",[{tag:"startup",status:"evidence_candidate"}],{status:"always"}),row("gov24:4","경주 청년 문화활동","공모전","gov24"),row("youth:5","청년 월세 지원","서울 거주","youth",[],{status:"dated",start:"2026-11-01",end:"2026-11-30"})];const doc={schemaVersion:1,taxonomyVersion:2,totalCount:rows.length,data:rows};const idx=prepareIndex(doc),today="2026-12-21";const q=(o)=>search(idx,{today,...o});check("multi-term and synonyms",q({query:"경주 청년 월세"}).total===2);check("exact title ranks first",q({query:"경주 청년 월세"}).items[0].row.id==="gov24:1");check("source filter",q({source:"kstartup"}).total===1);check("unclassified remains searchable",q({query:"공모전"}).total===1);check("candidate filter",q({purpose:"housing"}).total===2);check("evidence filter",q({purpose:"housing",evidenceOnly:true}).total===1);check("unknown not available",q({period:"available"}).total===2);check("closed preserved",q({period:"closed"}).total===1);check("pagination",q({limit:1,offset:1}).total===5&&q({limit:1,offset:1}).items.length===1);check("invalid date",deadlineStatus({status:"dated",start:"2026-02-30",end:"2026-12-31"},today)==="unknown");check("inclusive deadline",deadlineStatus({status:"dated",start:today,end:today},today)==="open");check("upcoming",deadlineStatus({status:"dated",start:"2026-12-22",end:"2026-12-31"},today)==="upcoming");check("one sided date not assumed open",deadlineStatus({status:"dated",end:"2026-12-31"},today)==="unknown");check("punctuation normalization",q({query:"경주 청년 월-세"}).total===2);let threw=false;try{prepareIndex({...doc,totalCount:6})}catch{threw=true}check("count mismatch",threw);threw=false;try{prepareIndex({...doc,totalCount:6,data:[...rows,rows[0]]})}catch{threw=true}check("duplicate ID",threw);return passed}
+console.log("Synthetic search tests passed:", runTests(prepareIndex, search, deadlineStatus));
+
+const row = {id:"gov24:test", title:"청년 월세 지원", source:{key:"gov24",reuseStatus:"verified"}, application:{status:"unknown"}};
+const doc = {schemaVersion:1,taxonomyVersion:2,mode:"publication",totalCount:1,data:[row]};
+const idx = preparePublicIndex(doc);
+const today = "2026-12-21";
+let additional = 0;
+function check(name, condition) { if (!condition) throw Error(name); additional++; }
+function rejects(value) { try { preparePublicIndex(value); return false; } catch { return true; } }
+check("punctuation-only query is not browse-all", search(idx,{today,query:"!!!"}).total===0);
+check("blank query remains browse-all", search(idx,{today,query:"  "}).total===1);
+check("punctuation with valid query", search(idx,{today,query:"월세!"}).total===1);
+check("verified publication index loads", idx.length===1);
+check("internal preview is rejected", rejects({...doc,mode:"internal"}));
+check("missing publication mode is rejected", rejects({...doc,mode:undefined}));
+check("unverified source is rejected", rejects({...doc,data:[{...row,source:{...row.source,reuseStatus:"unverified"}}]}));
+check("restricted source is rejected", rejects({...doc,data:[{...row,source:{...row.source,reuseStatus:"restricted"}}]}));
+console.log("Additional search and publication guard tests passed:", additional);
+
+const naturalRows = [
+ {...row,id:"gov24:a",title:"경주시 청년 임차료 지원"},
+ {...row,id:"gov24:b",title:"청년 장학금"},
+ {...row,id:"gov24:c",title:"서울 청년 월세"}
+];
+const naturalIndex=preparePublicIndex({...doc,totalCount:3,data:naturalRows});
+const find=q=>search(naturalIndex,{today,query:q});
+check("compound query",find("경주월세").total===1);
+check("natural request",find("청년 장학금 신청하고 싶어").total===1);
+check("no broadening for unknown content",find("부산 월세 찾아줘").total===0);
+check("filler-only query does not browse all",find("찾아줘").total===0);
+console.log("Total additional checks:",additional);
+
+const legacy = legacySearchFields({"서비스명":"청년 임차료 지원","소관기관명":"경주시","서비스분야":"주거·자립"});
+check("legacy compound search",scoreFields(legacy,compileTerms("경주월세")).score>0);
+check("legacy conversational search",scoreFields(legacy,compileTerms("청년 월세 찾아줘")).score>0);
+check("legacy wrong region not matched by text",scoreFields(legacy,compileTerms("서울 월세")).score===-1);
+check("legacy aliases retained",scoreFields(legacy,compileTerms("주택")).score>0);
+check("region token split before inference",queryTerms("경주월세").join(" ")==="경주 월세");
+console.log("All additional checks:",additional);

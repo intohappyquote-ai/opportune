@@ -9,13 +9,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Test API
         env:
           YOUTH_API_KEY: ${{ secrets.YOUTH_API_KEY }}
         run: python3 scripts/test-youth.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: youth-api-test
-          path: youth-api-test/
-          if-no-files-found: error
-          retention-days: 3

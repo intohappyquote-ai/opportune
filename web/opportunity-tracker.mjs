@@ -1,0 +1,34 @@
+// Saved-opportunity status is derived from the current snapshot, not a live alert.
+export const SAVED_FILTERS=['all','urgent','available','upcoming','unknown','closed'];
+export function savedOverview(rows,saved,assess){
+ const byId=new Map(rows.map(r=>[r['서비스ID'],r]));
+ const items=[],missing=[];
+ for(const id of saved){
+  const row=byId.get(id);
+  if(!row){missing.push(id);continue;}
+  const a=assess(row);
+  const days=Number.isInteger(a.days)&&a.days>=0?a.days:null;
+  const available=['open','always','none','not_required'].includes(a.period);
+  items.push({row,period:a.period,days,available,urgent:a.period==='open'&&days!==null&&days<=7});
+ }
+ const counts={all:items.length,urgent:0,available:0,upcoming:0,unknown:0,closed:0};
+ for(const item of items){
+  if(item.urgent)counts.urgent++;
+  if(item.available)counts.available++;
+  if(['upcoming','unknown','closed'].includes(item.period))counts[item.period]++;
+ }
+ const order=x=>x.urgent?0:x.available?1:x.period==='upcoming'?2:x.period==='unknown'?3:4;
+ items.sort((a,b)=>order(a)-order(b)||(a.days??Infinity)-(b.days??Infinity)||String(a.row['서비스ID']).localeCompare(String(b.row['서비스ID'])));
+ return {items,missing,counts};
+}
+export function filterSaved(overview,filter){
+ if(!SAVED_FILTERS.includes(filter))throw Error('Unknown saved filter');
+ return overview.items.filter(x=>filter==='all'||(filter==='urgent'?x.urgent:filter==='available'?x.available:x.period===filter));
+}
+export function newlyRegistered(rows,seenThrough,today,registrationDay){
+ if(!Number.isInteger(seenThrough)||!Number.isInteger(today)||seenThrough>today)return [];
+ return rows.filter(row=>{
+  const d=registrationDay(row);
+  return Number.isInteger(d)&&d>seenThrough&&d<=today;
+ }).sort((a,b)=>registrationDay(b)-registrationDay(a)||String(a['서비스ID']).localeCompare(String(b['서비스ID'])));
+}

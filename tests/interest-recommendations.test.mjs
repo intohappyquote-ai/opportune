@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {cleanInterests,interestEvidence,interestRecommendations} from '../web/interest-recommendations.mjs';
+const row=(id,title,summary='',extra={})=>({'서비스ID':id,'서비스명':title,'서비스목적요약':summary,...extra});
+const a=row('a','대학생 장학금'), b=row('b','청년 지원','장학금 지급'), c=row('c','창업 지원','',{externalType:'startup'}), d=row('d','장학금 마감');
+const assess=r=>({period:r===d?'closed':r===a?'open':'unknown',matchRank:1,regionKind:'unknown',regionUnknown:r===b});
+assert.deepEqual(cleanInterests(['academic','bad','academic',null]),['academic']);
+assert.equal(interestEvidence(a,['academic']).score,3);
+assert.equal(interestEvidence(b,['academic']).score,1);
+assert.equal(interestEvidence(c,['startup']).score,3);
+assert.equal(interestEvidence(c,['academic']).score,0);
+assert.deepEqual(interestRecommendations([b,a,c,d],['academic'],assess).map(x=>x.row['서비스ID']),['a','b']);
+assert.equal(interestRecommendations([a],['academic'],()=>({period:'open',matchRank:0})).length,0);
+assert.equal(interestRecommendations([a],['academic'],()=>({period:'open',regionKind:'other'})).length,0);
+assert.equal(interestRecommendations([b],['academic'],assess)[0].regionUnknown,true);
+assert.equal(interestRecommendations([a],[],assess).length,0);
+console.log('Interest recommendation checks: 10/10');

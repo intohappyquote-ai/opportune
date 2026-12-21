@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "sources": {
+    "gov24": {
+      "status": "legacy_only",
+      "catalogUrl": null,
+      "commercialScope": "existing deployment; new redistribution review pending",
+      "reviewedOn": "2026-12-21"
+    },
+    "kstartup": {
+      "status": "approved_metadata",
+      "catalogUrl": "https://www.data.go.kr/data/15125364/openapi.do",
+      "commercialScope": "Project-level approval for minimal factual announcement metadata based on the unrestricted public API catalog and successful 113-record technical audit. Not approval to republish full text or third-party content. Production deployment and account scope confirmation remain pending.",
+      "reviewedOn": "2026-12-21",
+      "allowedFields": [
+        "id",
+        "title",
+        "type",
+        "provider",
+        "source",
+        "categories",
+        "application",
+        "dates",
+        "searchTerms"
+      ],
+      "evidence": [
+        "https://www.data.go.kr/data/15125364/openapi.do",
+        "https://github.com/intohappyquote-ai/opportune/actions/runs/50793342583"
+      ],
+      "deploymentStatus": "pending"
+    },
+    "youth": {
+      "status": "pending_terms",
+      "catalogUrl": "https://www.data.go.kr/data/15143273/openapi.do",
+      "commercialScope": "catalog unrestricted; service-specific terms require clarification",
+      "reviewedOn": "2026-12-21"
+    }
+  }
+}
