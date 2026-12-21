@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/audit-kstartup-metadata.yml'
       - 'scripts/audit-kstartup-metadata.py'
+      - 'scripts/build-kstartup-feed.py'
+      - 'tests/test_kstartup_feed.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,6 +22,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install jsonschema
+      - name: Test feed builder offline
+        run: python tests/test_kstartup_feed.py
       - name: Collect current announcements
         env:
           DATA_GO_KR_API_KEY: ${{ secrets.DATA_GO_KR_API_KEY }}
@@ -32,9 +36,13 @@ jobs:
           fi
       - name: Audit allowed fields
         run: python scripts/audit-kstartup-metadata.py
+      - name: Build feed in memory without deployment
+        run: python scripts/build-kstartup-feed.py
       - uses: actions/upload-artifact@v4
         with:
           name: kstartup-metadata-audit-summary
-          path: kstartup-audit-summary.json
+          path: |
+            kstartup-audit-summary.json
+            kstartup-feed-summary.json
           retention-days: 3
           if-no-files-found: error
