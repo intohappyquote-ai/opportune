@@ -71,5 +71,19 @@ try {
   assert.match(await page.locator('#results h2').textContent(),/청년 장학금/);
   assert.deepEqual(errors,[]);
   console.log('Interest-only profile and exact recommendation list passed');
+  await page.locator('nav [data-go="saved"]').click();
+  assert.equal(await page.locator('#savedDashboard').isVisible(),true);
+  assert.match(await page.locator('#savedSummary').textContent(),/저장 1건/);
+  assert.match(await page.locator('#missingSaved').textContent(),/1건/);
+  await page.locator('#savedFilter').selectOption('urgent');
+  assert.equal(await page.locator('#results article').count(),0);
+  await page.locator('#savedFilter').selectOption('available');
+  assert.equal(await page.locator('#results article').count(),1);
+  await page.locator('nav [data-go="personal"]').click();
+  await page.locator('#markChecked').click();
+  assert.match(await page.locator('#newSinceStatus').textContent(),/기준일:/);
+  assert.equal(await page.locator('#newSinceResults article').count(),0);
+  assert.ok(Number.isInteger(await page.evaluate(()=>JSON.parse(localStorage.getItem('opportune-checked-day')))));
+  console.log('Saved deadline filters, missing records, and check date passed');
   console.log('External feed tests passed: approved fixture, official link details, saved records, internal feed rejection and government fallback');
 } finally { await browser.close(); }
