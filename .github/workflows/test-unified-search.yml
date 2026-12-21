@@ -4,6 +4,7 @@ on:
     branches:
       - dev/mvp-integration
       - dev/ui-refresh
+      - dev/account-auth
     paths:
       - 'scripts/publication-policy.py'
       - 'scripts/build-unified-search.py'
@@ -15,6 +16,9 @@ on:
       - 'tests/interest-recommendations.test.mjs'
       - 'web/opportunity-tracker.mjs'
       - 'tests/opportunity-tracker.test.mjs'
+      - 'web/account.mjs'
+      - 'web/auth-config.json'
+      - 'tests/account.test.mjs'
       - 'index.html'
       - 'tests/homepage-search.test.mjs'
       - 'web/unified-search.mjs'
@@ -32,6 +36,9 @@ on:
       - 'tests/interest-recommendations.test.mjs'
       - 'web/opportunity-tracker.mjs'
       - 'tests/opportunity-tracker.test.mjs'
+      - 'web/account.mjs'
+      - 'web/auth-config.json'
+      - 'tests/account.test.mjs'
       - 'index.html'
       - 'tests/homepage-search.test.mjs'
       - 'web/unified-search.mjs'
@@ -52,6 +59,7 @@ jobs:
       - run: node tests/unified-search.test.mjs
       - run: node tests/interest-recommendations.test.mjs
       - run: node tests/opportunity-tracker.test.mjs
+      - run: node tests/account.test.mjs
       - name: Test semantic cache without model downloads
         run: python3 tests/test_semantic_cache.py
       - name: Test commercial publication policy
