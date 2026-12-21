@@ -10,6 +10,8 @@ import json
 import re
 import shutil
 import tempfile
+import subprocess
+import tarfile
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -21,6 +23,41 @@ FILES=['index.html','opportunities.json','conditions.json','median-income.json',
 
 def read(p):
     return json.loads(p.read_text(encoding='utf-8'))
+
+AUTH_SDK_VERSION='2.120.1'
+AUTH_ORIGIN='https://opportune.handong0928.workers.dev'
+
+def validate_auth(config):
+    if set(config)!={'enabled','projectUrl','publishableKey','siteOrigin'} or config.get('siteOrigin')!=AUTH_ORIGIN:
+        raise ValueError('Invalid account configuration')
+    if config.get('enabled') is False and config['projectUrl']==config['publishableKey']=='':
+        return False
+    if config.get('enabled') is not True:
+        raise ValueError('Disabled account config must not contain credentials')
+    if not re.fullmatch(r'https://[a-z0-9-]+\.supabase\.co',config.get('projectUrl','')) or not re.fullmatch(r'sb_publishable_[A-Za-z0-9_-]+',config.get('publishableKey','')):
+        raise ValueError('Only a public Supabase project URL and publishable key are allowed')
+    return True
+
+def install_auth_sdk(dest):
+    # Use the official, version-pinned, prebuilt browser distribution; no npm lifecycle scripts.
+    with tempfile.TemporaryDirectory(prefix='opportune-sdk-') as work:
+        result=subprocess.run(['npm','pack','@supabase/supabase-js@'+AUTH_SDK_VERSION,
+            '--ignore-scripts','--json','--pack-destination',work],
+            check=True,capture_output=True,text=True,timeout=120)
+        info=json.loads(result.stdout)[0]
+        if info.get('name')!='@supabase/supabase-js' or info.get('version')!=AUTH_SDK_VERSION:
+            raise ValueError('Unexpected SDK package')
+        archive=Path(work)/Path(info['filename']).name
+        with tarfile.open(archive,'r:gz') as tar:
+            for name,target in [('package/dist/umd/supabase.js','supabase.js'),('package/LICENSE','LICENSE')]:
+                member=tar.getmember(name)
+                if not member.isfile() or not 0<member.size<=4*1024*1024:
+                    raise ValueError('Invalid SDK asset')
+                data=tar.extractfile(member).read()
+                if len(data)!=member.size:
+                    raise ValueError('Incomplete SDK asset')
+                dest.mkdir(parents=True,exist_ok=True)
+                (dest/target).write_bytes(data)
 
 def package(root,dest):
     root=root.resolve()
@@ -42,8 +79,7 @@ def package(root,dest):
         raise ValueError('Snapshot timestamp mismatch')
     files=list(FILES)
     auth=read(root/'web/auth-config.json')
-    if auth.get('enabled') is True:
-        raise ValueError('Account SDK and production configuration must be validated before enabling authentication')
+    enabled=validate_auth(auth)
     seen=set()
     for bucket,path in idx['detailShards'].items():
         if not re.fullmatch(r'[a-f0-9]{2}',bucket) or not re.fullmatch(r'details/'+bucket+r'-[a-f0-9]{24}\.json',path):
@@ -68,6 +104,8 @@ def package(root,dest):
             out=temp/name
             out.parent.mkdir(parents=True,exist_ok=True)
             shutil.copyfile(src,out)
+        if enabled:
+            install_auth_sdk(temp/'web/vendor')
         # The app requests this optional feed. Leave it absent until approved.
         (temp/'.nojekyll').write_text('',encoding='utf-8')
         sizes=[p.stat().st_size for p in temp.rglob('*') if p.is_file()]
