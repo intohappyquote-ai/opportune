@@ -9,6 +9,18 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Read latest government snapshot from main
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          path: government-snapshot
+          persist-credentials: false
+          sparse-checkout: |
+            /opportunities.json
+            /conditions.json
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
@@ -26,7 +38,7 @@ jobs:
           python scripts/fetch-youth.py
       - name: Normalize and merge
         run: |
-          python scripts/normalize-government.py
+          python scripts/normalize-government.py --opportunities government-snapshot/opportunities.json --conditions government-snapshot/conditions.json
           python scripts/normalize-kstartup.py --input kstartup-collection-output/announcements.json
           python scripts/normalize-youth.py --input youth-collection/policies.json
           python scripts/merge-opportunities.py --output normalized/merged.json
@@ -41,13 +53,27 @@ jobs:
           python scripts/check-hybrid.py experiment/hybrid.json experiment/source.json experiment/rules.json experiment/semantic.json
       - name: Build internal unified search index
         run: python scripts/build-unified-search.py
+      - name: Generate aggregate-only report
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          keys = {
+              "source": ("totalCount", "withCandidates", "candidateCounts"),
+              "rules": ("totalCount", "coverage"),
+              "semantic": ("totalCount", "model"),
+              "hybrid": ("totalCount", "statusCounts", "semanticAnalyzedCount"),
+              "search-index": ("totalCount", "excludedCount", "mode"),
+          }
+          report = {}
+          for name, fields in keys.items():
+              doc = json.loads(Path(f"experiment/{name}.json").read_text(encoding="utf-8"))
+              report[name] = {field: doc[field] for field in fields}
+          Path("experiment/summary.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+          PY
       - uses: actions/upload-artifact@v4
         with:
-          name: integrated-classification-test
-          path: |
-            experiment/source.json
-            experiment/rules.json
-            experiment/semantic.json
-            experiment/hybrid.json
+          name: integrated-classification-summary
+          path: experiment/summary.json
           retention-days: 3
           if-no-files-found: error
