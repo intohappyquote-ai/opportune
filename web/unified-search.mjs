@@ -1,5 +1,5 @@
 // Search relevance only; no eligibility determination.
-const groups = [["월세","임차료","월임대료"],["장학금","학비","등록금","학자금"],["일자리","채용","취업"],["인턴","인턴십"],["창업","스타트업"],["직업훈련","직무교육"],["심리상담","마음건강"],["교통비","교통비지원"]];
+const groups = [["월세","임차료","월임대료"],["장학금","학비","등록금","학자금"],["일자리","채용","취업","구직"],["인턴","인턴십"],["창업","스타트업","사업화"],["직업훈련","직무교육"],["심리상담","마음건강"],["교통비","교통비지원"],["생활비","생계비"],["대학생","대학재학생"],["주거","주택"]];
 
 function norm(v){return String(v??"").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"")}
 
@@ -22,7 +22,30 @@ function queryTerms(query) {
   }))];
 }
 
-function search(index,options){const {query="",source="",purpose="",evidenceOnly=false,period="all",today,limit=30,offset=0}=options??{};if(!dateKey(today))throw new Error("today must be a valid YYYY-MM-DD date");if(!Number.isInteger(limit)||limit<1||limit>200||!Number.isInteger(offset)||offset<0)throw new Error("Invalid pagination");if(!["all","open","always","not_required","upcoming","closed","unknown","available"].includes(period))throw new Error("Invalid period");const terms=queryTerms(query);const full=norm(query);if(String(query).trim()&&!full)return {total:0,offset,items:[]};const results=[];for(const {row,fields} of index){if(source&&row.source?.key!==source)continue;const candidates=Array.isArray(row.purposeCandidates)?row.purposeCandidates:[];const purposeEvidence=purpose?candidates.find(c=>c.tag===purpose):null;if(purpose&&(!purposeEvidence||(evidenceOnly&&!["priority_candidate","evidence_candidate"].includes(purposeEvidence.status))))continue;const status=deadlineStatus(row.application,today);if(period!=="all"&&(period==="available"?!["open","always","not_required"].includes(status):period!==status))continue;let score=0;const matchedTerms=[];for(const term of terms){const aliases=(groups.find(g=>g.includes(term))??[]).filter(x=>x!==term);let best=0,matchType="";for(const [field,weight] of fields){if(field.includes(term)&&weight*2>best){best=weight*2;matchType="direct"}else if(aliases.some(a=>field.includes(a))&&weight>best){best=weight;matchType="related"}}if(!best)break;score+=best;matchedTerms.push({term,matchType})}if(matchedTerms.length!==terms.length)continue;if(full&&fields[0][0].includes(full))score+=8;results.push({row,score,matchedTerms,deadlineStatus:status,purposeEvidence:purposeEvidence??null})}results.sort((a,b)=>b.score-a.score||String(b.row.dates?.modified??b.row.dates?.registered??"").localeCompare(String(a.row.dates?.modified??a.row.dates?.registered??""))||a.row.id.localeCompare(b.row.id));return {total:results.length,offset,items:results.slice(offset,offset+limit)}}
+// Shared with the existing GOV24 page; keep the region and profile filters there.
+function compileTerms(query) {
+  return queryTerms(query).map(w => ({w, alt:(groups.find(g=>g.includes(w))??[]).filter(a=>a!==w)}));
+}
+function scoreFields(fields, terms) {
+  let score=0;
+  const matchedTerms=[];
+  for (const {w,alt} of terms) {
+    let best=0,matchType="";
+    for (const [field,weight] of fields) {
+      if (field.includes(w)&&weight*2>best) {best=weight*2;matchType="direct";}
+      else if (alt.some(a=>field.includes(a))&&weight>best) {best=weight;matchType="related";}
+    }
+    if (!best) return {score:-1,matchedTerms};
+    score+=best;matchedTerms.push({term:w,matchType});
+  }
+  return {score,matchedTerms};
+}
+function legacySearchFields(row) {
+  return [row["서비스명"],row["서비스목적요약"],row["소관기관명"],row["서비스분야"],row["지원대상"],""]
+    .map((v,i)=>[norm(v),[12,6,5,4,3,2][i]]);
+}
+
+function search(index,options){const {query="",source="",purpose="",evidenceOnly=false,period="all",today,limit=30,offset=0}=options??{};if(!dateKey(today))throw new Error("today must be a valid YYYY-MM-DD date");if(!Number.isInteger(limit)||limit<1||limit>200||!Number.isInteger(offset)||offset<0)throw new Error("Invalid pagination");if(!["all","open","always","not_required","upcoming","closed","unknown","available"].includes(period))throw new Error("Invalid period");const terms=compileTerms(query);const full=norm(query);if(String(query).trim()&&!full)return {total:0,offset,items:[]};const results=[];for(const {row,fields} of index){if(source&&row.source?.key!==source)continue;const candidates=Array.isArray(row.purposeCandidates)?row.purposeCandidates:[];const purposeEvidence=purpose?candidates.find(c=>c.tag===purpose):null;if(purpose&&(!purposeEvidence||(evidenceOnly&&!["priority_candidate","evidence_candidate"].includes(purposeEvidence.status))))continue;const status=deadlineStatus(row.application,today);if(period!=="all"&&(period==="available"?!["open","always","not_required"].includes(status):period!==status))continue;let {score,matchedTerms}=scoreFields(fields,terms);if(score<0)continue;if(full&&fields[0][0].includes(full))score+=8;results.push({row,score,matchedTerms,deadlineStatus:status,purposeEvidence:purposeEvidence??null})}results.sort((a,b)=>b.score-a.score||String(b.row.dates?.modified??b.row.dates?.registered??"").localeCompare(String(a.row.dates?.modified??a.row.dates?.registered??""))||a.row.id.localeCompare(b.row.id));return {total:results.length,offset,items:results.slice(offset,offset+limit)}}
 
 // Public pages must use this entry point, not the internal preview loader.
 function preparePublicIndex(doc) {
@@ -33,4 +56,4 @@ function preparePublicIndex(doc) {
   return prepareIndex(doc);
 }
 
-export { prepareIndex, preparePublicIndex, search, deadlineStatus };
+export { prepareIndex, preparePublicIndex, search, deadlineStatus, queryTerms, compileTerms, scoreFields, legacySearchFields, norm };
