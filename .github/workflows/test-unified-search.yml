@@ -1,0 +1,27 @@
+name: Unified search regression checks
+on:
+  push:
+    branches:
+      - dev/mvp-integration
+    paths:
+      - 'web/unified-search.mjs'
+      - 'tests/unified-search.test.mjs'
+      - '.github/workflows/test-unified-search.yml'
+  pull_request:
+    paths:
+      - 'web/unified-search.mjs'
+      - 'tests/unified-search.test.mjs'
+      - '.github/workflows/test-unified-search.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: node tests/unified-search.test.mjs
