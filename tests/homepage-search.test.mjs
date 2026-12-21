@@ -42,6 +42,11 @@ try {
   assert.equal(await page.locator('#results article').count(),3);
   await page.locator('nav [data-go="profile"]').click();
   assert.equal(await page.locator('#view-profile').isVisible(),true);
+  await page.waitForFunction(()=>document.querySelector('#accountStatus').textContent.includes('계정 기능 준비 중'));
+  assert.equal(await page.locator('#googleSignIn').isVisible(),false);
+  assert.equal(await page.locator('#accountSignOut').isVisible(),false);
+  assert.equal(await page.locator('#match').isEnabled(),true);
+
   assert.deepEqual(errors,[]);
   console.log('Mobile-sized browser smoke test passed: home, region query, save, natural query, punctuation, reset, profile');
   let feedScenario=0;
