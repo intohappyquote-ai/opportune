@@ -4,6 +4,8 @@ on:
     branches:
       - dev/mvp-integration
     paths:
+      - 'scripts/classify-semantic.py'
+      - 'tests/test_semantic_cache.py'
       - 'index.html'
       - 'tests/homepage-search.test.mjs'
       - 'web/unified-search.mjs'
@@ -11,6 +13,8 @@ on:
       - '.github/workflows/test-unified-search.yml'
   pull_request:
     paths:
+      - 'scripts/classify-semantic.py'
+      - 'tests/test_semantic_cache.py'
       - 'index.html'
       - 'tests/homepage-search.test.mjs'
       - 'web/unified-search.mjs'
@@ -29,6 +33,8 @@ jobs:
         with:
           node-version: '22'
       - run: node tests/unified-search.test.mjs
+      - name: Test semantic cache without model downloads
+        run: python3 tests/test_semantic_cache.py
       - name: Install browser test dependency
         run: |
           npm install --no-save --no-package-lock playwright
