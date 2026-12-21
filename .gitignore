@@ -1,0 +1,11 @@
+/dist/
+/node_modules/
+/.wrangler/
+/.dev.vars*
+/.env*
+/normalized/
+/experiment/
+/kstartup-collection-output/
+/youth-collection/
+/youth-api-test/
+__pycache__/
