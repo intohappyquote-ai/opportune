@@ -14,6 +14,7 @@ try {
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/lite/index.json',r=>r.fulfill({status:404,body:'not found'}));
   await page.route('**/opportunities.json',r=>r.fulfill({json:{data:rows,totalCount:rows.length,updatedAt:'2026-12-21T00:00:00Z'}}));
+  await page.route('**/publication/kstartup.json',r=>r.fulfill({status:404,body:'not available'}));
   await page.goto('http://127.0.0.1:8765/index.html');
   await page.locator('#homeCount').getByText('전국 지원사업 3건',{exact:false}).waitFor();
   await page.locator('#homeQuery').fill('경주월세');
@@ -36,4 +37,26 @@ try {
   assert.equal(await page.locator('#view-profile').isVisible(),true);
   assert.deepEqual(errors,[]);
   console.log('Mobile-sized browser smoke test passed: home, region query, save, natural query, punctuation, reset, profile');
+  const externalRow={id:'kstartup:fixture',title:'청년 창업 지원 테스트',type:'startup',summary:null,provider:{name:'테스트 기관'},source:{key:'kstartup',recordId:'fixture',url:'https://www.k-startup.go.kr/example',licenseUrl:'https://www.data.go.kr/data/15125364/openapi.do',reuseStatus:'verified',collectedAt:'2026-12-21T00:00:00Z'},categories:[],eligibility:{text:null,classification:null},application:{status:'dated',start:'2026-12-01',end:'2026-12-31'}};
+  const feed={schemaVersion:1,taxonomyVersion:2,mode:'publication',totalCount:1,data:[externalRow]};
+  await page.unroute('**/publication/kstartup.json');
+  await page.route('**/publication/kstartup.json',r=>r.fulfill({json:feed}));
+  await page.goto('http://127.0.0.1:8765/index.html#explore');
+  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('4건'));
+  await page.locator('#q').fill('창업');
+  await page.waitForFunction(()=>document.querySelector('#results h2')?.textContent==='청년 창업 지원 테스트');
+  assert.equal(await page.locator('#results article').count(),1);
+  assert.match(await page.locator('#results article').textContent(),/K-Startup/);
+  await page.locator('#results article details summary').click();
+  assert.match(await page.locator('#results article details').textContent(),/공식 안내/);
+  await page.locator('#results article button').filter({hasText:'저장'}).click();
+  await page.locator('nav [data-go="saved"]').click();
+  assert.equal(await page.locator('#results article').count(),2);
+  await page.unroute('**/publication/kstartup.json');
+  await page.route('**/publication/kstartup.json',r=>r.fulfill({json:{...feed,mode:'internal'}}));
+  await page.goto('http://127.0.0.1:8765/index.html#explore');
+  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('3건'));
+  assert.equal(await page.locator('#results article').count(),3);
+  assert.deepEqual(errors,[]);
+  console.log('External feed tests passed: approved fixture, official link details, saved records, internal feed rejection and government fallback');
 } finally { await browser.close(); }
