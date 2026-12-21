@@ -19,3 +19,16 @@ check("missing publication mode is rejected", rejects({...doc,mode:undefined}));
 check("unverified source is rejected", rejects({...doc,data:[{...row,source:{...row.source,reuseStatus:"unverified"}}]}));
 check("restricted source is rejected", rejects({...doc,data:[{...row,source:{...row.source,reuseStatus:"restricted"}}]}));
 console.log("Additional search and publication guard tests passed:", additional);
+
+const naturalRows = [
+ {...row,id:"gov24:a",title:"경주시 청년 임차료 지원"},
+ {...row,id:"gov24:b",title:"청년 장학금"},
+ {...row,id:"gov24:c",title:"서울 청년 월세"}
+];
+const naturalIndex=preparePublicIndex({...doc,totalCount:3,data:naturalRows});
+const find=q=>search(naturalIndex,{today,query:q});
+check("compound query",find("경주월세").total===1);
+check("natural request",find("청년 장학금 신청하고 싶어").total===1);
+check("no broadening for unknown content",find("부산 월세 찾아줘").total===0);
+check("filler-only query does not browse all",find("찾아줘").total===0);
+console.log("Total additional checks:",additional);
