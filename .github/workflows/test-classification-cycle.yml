@@ -1,0 +1,77 @@
+name: Incremental classification cycle
+on:
+  push:
+    branches: [dev/mvp-integration]
+    paths:
+      - '.github/workflows/test-classification-cycle.yml'
+      - 'scripts/run-classification-cycle.py'
+      - 'tests/test_classification_cycle.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: classification-cycle-test
+  cancel-in-progress: false
+jobs:
+  cycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          path: government-snapshot
+          persist-credentials: false
+          sparse-checkout: |
+            /opportunities.json
+            /conditions.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Test classification logic without model
+        run: python tests/test_classification_cycle.py
+      - name: Install CPU model dependencies
+        run: |
+          python -m pip install jsonschema
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install sentence-transformers
+      - name: Normalize existing government snapshot
+        run: |
+          python scripts/normalize-government.py --opportunities government-snapshot/opportunities.json --conditions government-snapshot/conditions.json > /tmp/normalize-cycle.log 2>&1
+      - name: Run real model and verify unchanged records are reused
+        env:
+          HF_HUB_DISABLE_TELEMETRY: '1'
+          TOKENIZERS_PARALLELISM: 'false'
+          OMP_NUM_THREADS: '2'
+        run: |
+          STATE="$(mktemp -d)"
+          trap 'rm -rf "$STATE"' EXIT
+          python scripts/run-classification-cycle.py --input normalized/gov24.json --private-state "$STATE" --limit 30
+          cp "$STATE/summary.json" first-cycle.json
+          python scripts/run-classification-cycle.py --input normalized/gov24.json --private-state "$STATE" --limit 30
+          cp "$STATE/summary.json" second-cycle.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          a=json.loads(Path('first-cycle.json').read_text())
+          b=json.loads(Path('second-cycle.json').read_text())
+          assert a['newlyAnalyzedCount']==30
+          assert b['cacheHitCount']==30
+          assert b['newlyAnalyzedCount']==30
+          assert b['semanticAnalyzedCount']==60
+          assert a['totalCount']==b['totalCount']
+          assert b['pendingCount']==a['pendingCount']-30
+          print('Incremental analysis validated on current government snapshot')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: classification-cycle-aggregate
+          path: |
+            first-cycle.json
+            second-cycle.json
+          retention-days: 3
+          if-no-files-found: error
