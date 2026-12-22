@@ -8,6 +8,7 @@ on:
       - dev/saved-sync
       - dev/my-account
       - dev/account-preferences
+      - dev/account-only
     paths:
       - 'scripts/publication-policy.py'
       - 'scripts/build-unified-search.py'
@@ -23,6 +24,8 @@ on:
       - 'web/saved-sync.mjs'
       - 'web/account-interests.mjs'
       - 'tests/account-interests.test.mjs'
+      - 'web/account-profile.mjs'
+      - 'tests/account-profile.test.mjs'
       - 'tests/saved-sync.test.mjs'
       - 'web/auth-config.json'
       - 'tests/account.test.mjs'
@@ -47,6 +50,8 @@ on:
       - 'web/saved-sync.mjs'
       - 'web/account-interests.mjs'
       - 'tests/account-interests.test.mjs'
+      - 'web/account-profile.mjs'
+      - 'tests/account-profile.test.mjs'
       - 'tests/saved-sync.test.mjs'
       - 'web/auth-config.json'
       - 'tests/account.test.mjs'
@@ -73,6 +78,7 @@ jobs:
       - run: node tests/account.test.mjs
       - run: node tests/saved-sync.test.mjs
       - run: node tests/account-interests.test.mjs
+      - run: node tests/account-profile.test.mjs
       - name: Test semantic cache without model downloads
         run: python3 tests/test_semantic_cache.py
       - name: Test commercial publication policy
