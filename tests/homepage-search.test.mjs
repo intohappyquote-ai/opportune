@@ -106,6 +106,28 @@ try {
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false,'horizontal overflow '+view+' at '+width);
     }
   }
+  await page.locator('nav [data-go="saved"]').click();
+  await page.locator('#savedFilter').selectOption('all');
+  const before=await page.evaluate(()=>localStorage.getItem('opportune-saved'));
+  const state=async(mode,ids=[],busy=false)=>page.evaluate(detail=>window.dispatchEvent(new CustomEvent('opportune:saved-state',{detail})),{mode,ids,busy});
+  await state('loading');
+  assert.equal(await page.locator('#results article').count(),0);
+  await state('ready',['c']);
+  assert.equal(await page.locator('#results h2').textContent(),'청년 장학금');
+  assert.equal(await page.locator('#importDeviceSaved').isVisible(),true);
+  await page.evaluate(()=>window.addEventListener('opportune:saved-change',e=>window.testSavedChange=e.detail,{once:true}));
+  await page.locator('#results article button').filter({hasText:'저장됨'}).click();
+  assert.deepEqual(await page.evaluate(()=>window.testSavedChange),{add:[],remove:['c']});
+  assert.equal(await page.evaluate(()=>localStorage.getItem('opportune-saved')),before);
+  await state('ready',['b']);
+  assert.equal(await page.locator('#results h2').textContent(),'청년 월세 지원');
+  await state('error');
+  assert.equal(await page.locator('#results article').count(),0);
+  assert.equal(await page.locator('#retrySavedSync').isVisible(),true);
+  await state('guest');
+  assert.equal(await page.locator('#results h2').textContent(),'청년 임차료 지원');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('opportune-saved')),before);
+  console.log('Saved sync UI checks passed with simulated account states; guest storage preserved');
   assert.deepEqual(errors,[]);
   console.log('UI refresh checks passed: quick search, category counts, saved metrics, five viewports and five views');
   console.log('Saved deadline filters, missing records, and check date passed');
