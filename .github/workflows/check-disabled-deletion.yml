@@ -1,0 +1,45 @@
+name: Disabled account deletion smoke check
+on:
+  push:
+    branches: [dev/account-release]
+    paths: ['.github/workflows/check-disabled-deletion.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check deployed function without user credentials or deletion confirmation
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, urllib.error
+          from pathlib import Path
+          c=json.loads(Path('web/auth-config.json').read_text())
+          assert c['enabled'] and c['publishableKey'].startswith('sb_publishable_')
+          url=c['projectUrl']+'/functions/v1/delete-account'
+          def request(method,origin,body=None):
+              req=urllib.request.Request(url,data=body,method=method,headers={'Origin':origin,'apikey':c['publishableKey'],'Content-Type':'application/json','Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'authorization,apikey,content-type'})
+              try:
+                  with urllib.request.urlopen(req,timeout=15) as r:
+                      return r.status,r.read(2048),r.headers
+              except urllib.error.HTTPError as e:
+                  return e.code,e.read(2048),e.headers
+          status,body,headers=request('OPTIONS',c['siteOrigin'])
+          print('CORS preflight:',status)
+          assert status==204 and headers.get('Access-Control-Allow-Origin')==c['siteOrigin']
+          status,body,_=request('POST',c['siteOrigin'],b'{}')
+          print('Unauthenticated empty POST:',status)
+          if status==503:
+              assert json.loads(body).get('code')=='not_enabled'
+              print('Confirmed handler disabled')
+          elif status in (401,403):
+              print('Gateway denied request; handler disabled state not independently confirmed')
+          else:
+              raise AssertionError('Unexpected response; review deployed function')
+          status,body,_=request('POST','https://example.invalid',b'{}')
+          print('Unexpected origin:',status)
+          assert status in (401,403)
+          print('No user credentials or deletion confirmation sent; no account deletion attempted.')
+          PY
