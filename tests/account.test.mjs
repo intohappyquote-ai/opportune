@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {validateConfig,oauthOptions,createAccountController,testEntry,checkDeletionEligibility} from '../web/account.mjs';
+import {validateConfig,oauthOptions,createAccountController,testEntry,deletionTestEntry,checkDeletionEligibility} from '../web/account.mjs';
 const origin='https://opportune.handong0928.workers.dev';
 const config={enabled:true,siteOrigin:origin,projectUrl:'https://example.supabase.co',publishableKey:'sb_publishable_example'};
 assert.equal(validateConfig({enabled:false},origin),null);
@@ -47,3 +47,15 @@ assert.equal(await checkDeletionEligibility(sessionClient,config,'b',async()=>ne
 assert.equal(await checkDeletionEligibility(sessionClient,config,'b',async()=>new Response(JSON.stringify({code:'deleted'}),{status:200})),'check_failed');
 assert.equal(await checkDeletionEligibility(sessionClient,config,'b',async()=>{throw Error('offline')}),'check_failed');
 console.log('Non-destructive eligibility checks passed (mock Auth and HTTP)');
+
+const deletionMap=new Map();
+const deletionStore={getItem:k=>deletionMap.get(k),setItem:(k,v)=>deletionMap.set(k,v),removeItem:k=>deletionMap.delete(k)};
+assert.equal(deletionTestEntry(origin+'/#profile',deletionStore),false);
+assert.equal(deletionTestEntry(origin+'/?auth-test=1&delete-test=1#profile',deletionStore),true);
+assert.equal(deletionTestEntry(origin+'/?code=oauth-callback#profile',deletionStore),true);
+assert.equal(deletionTestEntry(origin+'/#profile',deletionStore),true);
+assert.equal(deletionTestEntry(origin+'/?delete-test=0#profile',deletionStore),false);
+assert.equal(deletionTestEntry(origin+'/#profile',deletionStore),false);
+assert.equal(deletionTestEntry(origin,{getItem(){throw Error('storage unavailable')}}),false);
+assert.equal(deletionTestEntry(origin+'/?delete-test=1', {setItem(){throw Error('storage unavailable')}}),false);
+console.log('Deletion test entry survives OAuth redirect and supports explicit opt-out');
