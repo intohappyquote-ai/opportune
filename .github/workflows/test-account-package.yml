@@ -1,12 +1,13 @@
 name: Account package verification
 on:
   push:
-    branches: [dev/account-auth, dev/saved-sync]
+    branches: [dev/account-auth, dev/saved-sync, dev/account-preferences]
     paths:
       - '.github/workflows/test-account-package.yml'
       - 'scripts/package-static-site.py'
       - 'web/account.mjs'
       - 'web/saved-sync.mjs'
+      - 'web/account-interests.mjs'
       - 'web/auth-config.json'
   workflow_dispatch:
 permissions:
@@ -27,6 +28,7 @@ jobs:
           python3 scripts/package-static-site.py --output /tmp/opportune-static
           test -f /tmp/opportune-static/web/account.mjs
           test -s /tmp/opportune-static/web/saved-sync.mjs
+          test -s /tmp/opportune-static/web/account-interests.mjs
           test -f /tmp/opportune-static/web/auth-config.json
           test -s /tmp/opportune-static/web/vendor/supabase.js
           test -s /tmp/opportune-static/web/vendor/LICENSE
