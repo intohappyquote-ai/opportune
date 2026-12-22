@@ -66,7 +66,8 @@ jobs:
           with get('/auth/v1/settings') as res:
               settings=json.load(res)
               assert settings.get('external',{}).get('google') is True, 'Google provider not enabled'
-              print('Google provider enabled; email provider enabled:',settings.get('external',{}).get('email'))
+              assert settings.get('external',{}).get('email') is False, 'Email provider must remain disabled for the Google test'
+              print('Google enabled and email provider disabled')
           try:
               with get('/rest/v1/saved_opportunities?select=opportunity_id&limit=0') as res:
                   raise AssertionError('Anonymous role has read access; review table grants')
