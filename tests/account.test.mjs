@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {validateConfig,oauthOptions,createAccountController} from '../web/account.mjs';
+import {validateConfig,oauthOptions,createAccountController,testEntry} from '../web/account.mjs';
 const origin='https://opportune.handong0928.workers.dev';
 const config={enabled:true,siteOrigin:origin,projectUrl:'https://example.supabase.co',publishableKey:'sb_publishable_example'};
 assert.equal(validateConfig({enabled:false},origin),null);
@@ -30,4 +30,9 @@ await c.signOut();
 assert.equal(states.at(-1).status,'guest');
 c.dispose();
 assert.equal(unsubscribed,true);
-console.log('Account controller: 13 assertions passed (mock Auth only)');
+const map=new Map(),store={getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v)};
+assert.equal(testEntry(origin+'/#profile',store),false);
+assert.equal(testEntry(origin+'/?auth-test=1#profile',store),true);
+assert.equal(testEntry(origin+'/#profile',store),true);
+assert.equal(testEntry(origin,{getItem(){throw Error('storage unavailable')}}),false);
+console.log('Account controller and test entry checks passed (mock Auth only)');
