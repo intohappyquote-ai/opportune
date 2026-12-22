@@ -6,6 +6,7 @@ on:
       - dev/ui-refresh
       - dev/account-auth
       - dev/saved-sync
+      - dev/my-account
     paths:
       - 'scripts/publication-policy.py'
       - 'scripts/build-unified-search.py'

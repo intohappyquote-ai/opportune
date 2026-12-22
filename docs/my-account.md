@@ -1,0 +1,3 @@
+# My Page
+
+The profile route now includes account and device bookmark counts, explicit import and refresh, and local profile settings/reset. An unknown/loading/error account count is displayed as a dash rather than zero. Account rows are never copied into device bookmarks. Local profiles and the device's saved opportunities remain shared by users of the same browser; the page explicitly warns about this. The local profile reset does not delete account bookmarks or the account itself. No profile cloud synchronization, new personal data fields, or new database privileges are introduced. Google OAuth remains in limited test mode. Before wider release verify two distinct real accounts, privacy notice, retention, and account deletion.
