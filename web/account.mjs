@@ -75,6 +75,7 @@ export async function bootAccount(doc=document){
  if(!panel)return;
  const status=doc.getElementById('accountStatus'),login=doc.getElementById('googleSignIn'),
  logout=doc.getElementById('accountSignOut');
+ const email=doc.getElementById('accountEmail');
  let sync=null,profileSync=null;
  const paint=({status:state,user,busy})=>{
   window.dispatchEvent(new CustomEvent('opportune:account-state',{detail:{authenticated:state==='signed-in'&&!busy,identity:state==='signed-in'&&!busy?user.id:null}}));
@@ -82,7 +83,8 @@ export async function bootAccount(doc=document){
   if(sync){if(state==='signed-in'&&!busy)void sync.connect(user.id);else if(state==='guest'&&!busy)sync.clear();else sync.clear(state==='error'?'error':'loading')}
   login.hidden=state==='signed-in'||state==='checking';logout.hidden=state!=='signed-in';
   login.disabled=busy;logout.disabled=busy;
-  status.textContent=state==='signed-in'?'테스트 로그인됨'+(user?.email?' · '+user.email:'')+' · 저장 공고와 맞춤 설정을 계정에서 관리합니다.':
+  if(email){email.textContent=state==='signed-in'&&!busy?user?.email||'':'';email.hidden=!email.textContent;}
+  status.textContent=state==='signed-in'?'Google 계정 연결됨':
    state==='checking'?'계정 확인 중…':state==='error'?'계정 연결을 확인하지 못했습니다. 새로고침 후 다시 시도하세요. 일반 검색은 이용할 수 있습니다.':
    'Google 로그인 테스트입니다. 로그인 후 저장 공고와 맞춤 탐색을 이용할 수 있습니다.';
  };
@@ -104,6 +106,6 @@ export async function bootAccount(doc=document){
   window.addEventListener('opportune:saved-reload',()=>{const pending=sync.reload();if(!pending)void controller.refresh()});
   login.onclick=()=>void controller.signIn();logout.onclick=()=>void controller.signOut();
   await controller.refresh();
- }catch{if(sync)sync.clear('error');if(profileSync)profileSync.clear();window.dispatchEvent(new CustomEvent('opportune:account-state',{detail:{authenticated:false,identity:null}}));status.textContent='계정 기능을 사용할 수 없습니다. 일반 검색은 계속 이용할 수 있습니다.';login.hidden=true;logout.hidden=true}
+ }catch{if(sync)sync.clear('error');if(profileSync)profileSync.clear();if(email){email.textContent='';email.hidden=true;}window.dispatchEvent(new CustomEvent('opportune:account-state',{detail:{authenticated:false,identity:null}}));status.textContent='계정 기능을 사용할 수 없습니다. 일반 검색은 계속 이용할 수 있습니다.';login.hidden=true;logout.hidden=true}
 }
 if(typeof document!=='undefined')void bootAccount();
