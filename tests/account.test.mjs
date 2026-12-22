@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {validateConfig,oauthOptions,createAccountController,testEntry} from '../web/account.mjs';
+import {validateConfig,oauthOptions,createAccountController,testEntry,checkDeletionEligibility} from '../web/account.mjs';
 const origin='https://opportune.handong0928.workers.dev';
 const config={enabled:true,siteOrigin:origin,projectUrl:'https://example.supabase.co',publishableKey:'sb_publishable_example'};
 assert.equal(validateConfig({enabled:false},origin),null);
@@ -36,3 +36,14 @@ assert.equal(testEntry(origin+'/?auth-test=1#profile',store),true);
 assert.equal(testEntry(origin+'/#profile',store),true);
 assert.equal(testEntry(origin,{getItem(){throw Error('storage unavailable')}}),false);
 console.log('Account controller and test entry checks passed (mock Auth only)');
+
+const sessionClient={auth:{getSession:async()=>({data:{session:{access_token:'mock.jwt.token',user:{id:'b'}}}}),getUser:async()=>({data:{user:{id:'b'}}})}};
+let calls=0;
+const mockRequest=async(url,options)=>{calls++;assert.equal(url,config.projectUrl+'/functions/v1/delete-account');assert.deepEqual(JSON.parse(options.body),{confirmation:'CHECK_MY_ACCOUNT'});assert.equal(options.headers.Authorization,'Bearer mock.jwt.token');return new Response(JSON.stringify({code:'test_ready'}),{status:200})};
+assert.equal(await checkDeletionEligibility(sessionClient,config,'a',mockRequest),'sign_in_required');assert.equal(calls,0);
+assert.equal(await checkDeletionEligibility(sessionClient,config,'b',mockRequest),'test_ready');assert.equal(calls,1);
+assert.equal(await checkDeletionEligibility(sessionClient,config,'b',async()=>new Response(JSON.stringify({code:'test_account_only'}),{status:403})),'test_account_only');
+assert.equal(await checkDeletionEligibility(sessionClient,config,'b',async()=>new Response(JSON.stringify({code:'not_enabled'}),{status:503})),'not_enabled');
+assert.equal(await checkDeletionEligibility(sessionClient,config,'b',async()=>new Response(JSON.stringify({code:'deleted'}),{status:200})),'check_failed');
+assert.equal(await checkDeletionEligibility(sessionClient,config,'b',async()=>{throw Error('offline')}),'check_failed');
+console.log('Non-destructive eligibility checks passed (mock Auth and HTTP)');
