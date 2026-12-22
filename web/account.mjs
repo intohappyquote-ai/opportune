@@ -1,3 +1,4 @@
+import {createSavedSync} from './saved-sync.mjs';
 // The account panel is independent of public search and local bookmarks.
 export function validateConfig(c,origin){
  if(!c||c.enabled!==true)return null;
@@ -43,7 +44,8 @@ export function createAccountController(client,view,origin){
    busy=false;await refresh();
   }catch{busy=false;show('error')}
  }
- const {data:{subscription}}=client.auth.onAuthStateChange(()=>{
+ const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{
+  if(event==='SIGNED_OUT'||(event==='SIGNED_IN'&&verifiedUser&&session?.user?.id!==verifiedUser.id)){++generation;verifiedUser=null;show('checking')}
   // Do not call SDK auth methods directly within this callback.
   setTimeout(()=>{if(!busy)void refresh()},0);
  });
@@ -72,12 +74,14 @@ export async function bootAccount(doc=document){
  if(!panel)return;
  const status=doc.getElementById('accountStatus'),login=doc.getElementById('googleSignIn'),
  logout=doc.getElementById('accountSignOut');
+ let sync=null;
  const paint=({status:state,user,busy})=>{
-  login.hidden=state==='signed-in';logout.hidden=state!=='signed-in';
+  if(sync){if(state==='signed-in'&&!busy)void sync.connect(user.id);else if(state==='guest'&&!busy)sync.clear();else sync.clear(state==='error'?'error':'loading')}
+  login.hidden=state==='signed-in'||state==='checking';logout.hidden=state!=='signed-in';
   login.disabled=busy;logout.disabled=busy;
-  status.textContent=state==='signed-in'?'테스트 로그인됨'+(user?.email?' · '+user.email:'')+' · 저장·프로필은 아직 이 기기에만 보관됩니다.':
-   state==='error'?'계정 연결을 확인하지 못했습니다. 새로고침 후 다시 시도하세요. 일반 검색은 이용할 수 있습니다.':
-   'Google 로그인 테스트입니다. 이메일과 Google 계정 식별 정보는 인증에 사용되며, 관심 공고와 프로필은 아직 기기에만 저장됩니다.';
+  status.textContent=state==='signed-in'?'테스트 로그인됨'+(user?.email?' · '+user.email:'')+' · 관심 공고는 계정에 저장 · 프로필은 기기에만 보관됩니다.':
+   state==='checking'?'계정 확인 중…':state==='error'?'계정 연결을 확인하지 못했습니다. 새로고침 후 다시 시도하세요. 일반 검색은 이용할 수 있습니다.':
+   'Google 로그인 테스트입니다. 이메일과 Google 계정 식별 정보는 인증에 사용되며, 로그인하면 관심 공고 ID가 계정에 저장됩니다. 프로필은 기기에만 저장됩니다.';
  };
  try{
   const r=await fetch(new URL('./auth-config.json',import.meta.url),{cache:'no-store',signal:AbortSignal.timeout(5000)});
@@ -87,9 +91,13 @@ export async function bootAccount(doc=document){
   if(!config){status.textContent='계정 기능 준비 중 · 현재는 로그인 없이 이용할 수 있습니다.';return}
   const createClient=await loadSdk();
   const client=createClient(config.projectUrl,config.publishableKey,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'opportune-auth-v1'}});
+  sync=createSavedSync(client,state=>window.dispatchEvent(new CustomEvent('opportune:saved-state',{detail:state})));
+  sync.clear('loading');
+  window.addEventListener('opportune:saved-change',e=>void sync.change(e.detail.add,e.detail.remove));
   const controller=createAccountController(client,paint,location.origin);
+  window.addEventListener('opportune:saved-reload',()=>{const pending=sync.reload();if(!pending)void controller.refresh()});
   login.onclick=()=>void controller.signIn();logout.onclick=()=>void controller.signOut();
   await controller.refresh();
- }catch{status.textContent='계정 기능을 사용할 수 없습니다. 일반 검색은 계속 이용할 수 있습니다.';login.hidden=true;logout.hidden=true}
+ }catch{if(sync)sync.clear('error');status.textContent='계정 기능을 사용할 수 없습니다. 일반 검색은 계속 이용할 수 있습니다.';login.hidden=true;logout.hidden=true}
 }
 if(typeof document!=='undefined')void bootAccount();
