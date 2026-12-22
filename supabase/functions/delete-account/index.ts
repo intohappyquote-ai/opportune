@@ -5,6 +5,7 @@ const secret=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')||'';
 const admin=createClient(url,secret,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
 Deno.serve(createDeleteHandler({
  enabled:Deno.env.get('OPPORTUNE_DELETE_ENABLED')==='true',
+ testUserId:Deno.env.get('OPPORTUNE_DELETE_TEST_USER_ID')||'',
  async verify(token){
   const {data,error}=await admin.auth.getUser(token);
   if(error||!data?.user)return null;
