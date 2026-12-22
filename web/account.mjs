@@ -59,6 +59,14 @@ async function loadSdk(){
  if(typeof globalThis.supabase?.createClient!=='function')throw Error('SDK unavailable');
  return globalThis.supabase.createClient;
 }
+// Convenience gate for the private test entry point; Google test-user allowlist
+// is the actual provider restriction. This flag is not an access control.
+export function testEntry(url,store){
+ try{
+  if(new URL(url).searchParams.get('auth-test')==='1')store.setItem('opportune-auth-test','1');
+  return store.getItem('opportune-auth-test')==='1';
+ }catch{return false}
+}
 export async function bootAccount(doc=document){
  const panel=doc.getElementById('accountPanel');
  if(!panel)return;
@@ -67,14 +75,15 @@ export async function bootAccount(doc=document){
  const paint=({status:state,user,busy})=>{
   login.hidden=state==='signed-in';logout.hidden=state!=='signed-in';
   login.disabled=busy;logout.disabled=busy;
-  status.textContent=state==='signed-in'?'로그인됨'+(user?.email?' · '+user.email:'')+' · 저장·프로필은 아직 이 기기에만 보관됩니다.':
+  status.textContent=state==='signed-in'?'테스트 로그인됨'+(user?.email?' · '+user.email:'')+' · 저장·프로필은 아직 이 기기에만 보관됩니다.':
    state==='error'?'계정 연결을 확인하지 못했습니다. 새로고침 후 다시 시도하세요. 일반 검색은 이용할 수 있습니다.':
-   'Google 계정으로 로그인할 수 있습니다. 로그인 없이도 기회를 탐색할 수 있습니다.';
+   'Google 로그인 테스트입니다. 이메일과 Google 계정 식별 정보는 인증에 사용되며, 관심 공고와 프로필은 아직 기기에만 저장됩니다.';
  };
  try{
   const r=await fetch(new URL('./auth-config.json',import.meta.url),{cache:'no-store',signal:AbortSignal.timeout(5000)});
   if(!r.ok)throw Error('Config unavailable');
-  const config=validateConfig(await r.json(),location.origin);
+  const raw=await r.json();
+  const config=raw.siteOrigin===location.origin&&testEntry(location.href,sessionStorage)?validateConfig(raw,location.origin):null;
   if(!config){status.textContent='계정 기능 준비 중 · 현재는 로그인 없이 이용할 수 있습니다.';return}
   const createClient=await loadSdk();
   const client=createClient(config.projectUrl,config.publishableKey,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'opportune-auth-v1'}});
