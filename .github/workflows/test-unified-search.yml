@@ -9,6 +9,7 @@ on:
       - dev/my-account
       - dev/account-preferences
       - dev/account-only
+      - dev/my-page-refresh
     paths:
       - 'scripts/publication-policy.py'
       - 'scripts/build-unified-search.py'
