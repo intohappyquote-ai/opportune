@@ -17,16 +17,16 @@ create policy interests_insert_own on public.account_interests for insert to aut
 create policy interests_update_own on public.account_interests for update to authenticated using ((select auth.uid())=user_id) with check ((select auth.uid())=user_id);
 create policy interests_delete_own on public.account_interests for delete to authenticated using ((select auth.uid())=user_id);
 savepoint rls_check;
-do $
+do $$
 declare a uuid;
 begin
  select id into a from auth.users order by created_at limit 1;
  if a is null then raise exception 'No existing test user'; end if;
  perform set_config('opportune.test_owner',a::text,true);
  perform set_config('opportune.test_other',gen_random_uuid()::text,true);
-end $;
+end $$;
 set local role authenticated;
-do $
+do $$
 declare
  a uuid := current_setting('opportune.test_owner')::uuid;
  b uuid := current_setting('opportune.test_other')::uuid;
@@ -69,7 +69,7 @@ begin
   raise exception 'Cross-account insert allowed';
  exception when insufficient_privilege then null;
  end;
-end $;
+end $$;
 reset role;
 rollback to savepoint rls_check;
 commit;
