@@ -19,7 +19,7 @@ FILES=['index.html','opportunities.json','conditions.json','median-income.json',
        'lite/index.json','lite/conditions-lite.json',
        'web/unified-search.mjs','web/external-feed.mjs',
        'web/interest-recommendations.mjs','web/opportunity-tracker.mjs',
-       'web/account.mjs','web/auth-config.json']
+       'web/account.mjs','web/saved-sync.mjs','web/auth-config.json']
 
 def read(p):
     return json.loads(p.read_text(encoding='utf-8'))
