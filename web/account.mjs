@@ -94,8 +94,8 @@ export async function bootAccount(doc=document){
   sync=createSavedSync(client,state=>window.dispatchEvent(new CustomEvent('opportune:saved-state',{detail:state})));
   sync.clear('loading');
   window.addEventListener('opportune:saved-change',e=>void sync.change(e.detail.add,e.detail.remove));
-  window.addEventListener('opportune:saved-reload',()=>void sync.reload());
   const controller=createAccountController(client,paint,location.origin);
+  window.addEventListener('opportune:saved-reload',()=>{const pending=sync.reload();if(!pending)void controller.refresh()});
   login.onclick=()=>void controller.signIn();logout.onclick=()=>void controller.signOut();
   await controller.refresh();
  }catch{if(sync)sync.clear('error');status.textContent='계정 기능을 사용할 수 없습니다. 일반 검색은 계속 이용할 수 있습니다.';login.hidden=true;logout.hidden=true}
