@@ -70,14 +70,35 @@ export function testEntry(url,store){
   return store.getItem('opportune-auth-test')==='1';
  }catch{return false}
 }
+// This test endpoint is deliberately read-only: no deletion request can be sent by this helper.
+export async function checkDeletionEligibility(client,config,expectedUser,request=fetch){
+ try{
+  const {data,error}=await client.auth.getSession();
+  const session=data?.session;
+  if(error||!session?.access_token||session.user?.id!==expectedUser)return 'sign_in_required';
+  const verified=await client.auth.getUser(session.access_token);
+  if(verified.error||verified.data?.user?.id!==expectedUser)return 'sign_in_required';
+  const response=await request(config.projectUrl+'/functions/v1/delete-account',{
+   method:'POST',headers:{'Content-Type':'application/json',apikey:config.publishableKey,Authorization:'Bearer '+session.access_token},
+   body:JSON.stringify({confirmation:'CHECK_MY_ACCOUNT'}),cache:'no-store',signal:AbortSignal.timeout(12000)
+  });
+  const dataResult=await response.json();
+  if(response.status===200&&dataResult.code==='test_ready')return 'test_ready';
+  const codes={401:['sign_in_required'],403:['test_account_only','recent_sign_in_required','origin_denied'],503:['not_enabled']};
+  return codes[response.status]?.includes(dataResult.code)?dataResult.code:'check_failed';
+ }catch{return 'check_failed'}
+}
 export async function bootAccount(doc=document){
  const panel=doc.getElementById('accountPanel');
  if(!panel)return;
  const status=doc.getElementById('accountStatus'),login=doc.getElementById('googleSignIn'),
  logout=doc.getElementById('accountSignOut');
  const email=doc.getElementById('accountEmail');
- let sync=null,profileSync=null;
+ let sync=null,profileSync=null,checkPanel=null,checkButton=null,checkStatus=null,checkIdentity=null,checkEpoch=0,checking=false;
  const paint=({status:state,user,busy})=>{
+  const nextIdentity=state==='signed-in'&&!busy?user.id:null;
+  if(nextIdentity!==checkIdentity){++checkEpoch;checkIdentity=nextIdentity;checking=false;if(checkStatus)checkStatus.textContent='삭제 없이 서버 권한만 확인합니다.';}
+  if(checkPanel){checkPanel.hidden=!checkIdentity;checkButton.disabled=!checkIdentity||checking;}
   window.dispatchEvent(new CustomEvent('opportune:account-state',{detail:{authenticated:state==='signed-in'&&!busy,identity:state==='signed-in'&&!busy?user.id:null}}));
   if(profileSync){if(state==='signed-in'&&!busy)void profileSync.connect(user.id);else profileSync.clear(state==='error'?'error':'guest')}
   if(sync){if(state==='signed-in'&&!busy)void sync.connect(user.id);else if(state==='guest'&&!busy)sync.clear();else sync.clear(state==='error'?'error':'loading')}
@@ -102,6 +123,22 @@ export async function bootAccount(doc=document){
   window.addEventListener('opportune:profile-write',e=>void profileSync.write(e.detail.value,e.detail.kind));
   window.addEventListener('opportune:profile-reload',()=>{const pending=profileSync.reload();if(!pending)void controller.refresh()});
   window.addEventListener('opportune:saved-change',e=>void sync.change(e.detail.add,e.detail.remove));
+  if(new URL(location.href).searchParams.get('delete-test')==='1'){
+   checkPanel=doc.createElement('section');checkPanel.className='panel';checkPanel.hidden=true;
+   checkPanel.style.marginTop='12px';
+   const title=doc.createElement('h2');title.textContent='회원 탈퇴 권한 검사 (테스트)';
+   checkButton=doc.createElement('button');checkButton.type='button';checkButton.textContent='삭제 없이 권한 확인';checkButton.disabled=true;
+   checkStatus=doc.createElement('p');checkStatus.className='muted';checkStatus.setAttribute('role','status');checkStatus.textContent='삭제 없이 서버 권한만 확인합니다.';
+   checkPanel.append(title,checkStatus,checkButton);doc.getElementById('memberSettings')?.append(checkPanel);
+   checkButton.onclick=async()=>{
+    if(!checkIdentity||checking)return;
+    const id=checkIdentity,epoch=++checkEpoch;checking=true;checkButton.disabled=true;checkStatus.textContent='권한 확인 중…';
+    const code=await checkDeletionEligibility(client,config,id);
+    if(epoch!==checkEpoch||id!==checkIdentity)return;
+    checking=false;checkButton.disabled=false;
+    checkStatus.textContent=({test_ready:'PASS: 지정된 테스트 계정입니다. 삭제는 실행하지 않았습니다.',test_account_only:'PASS: 지정된 테스트 계정이 아니므로 탈퇴가 차단되었습니다.',recent_sign_in_required:'최근 로그인이 필요합니다. 로그아웃 후 다시 로그인하고 테스트 링크를 여세요.',not_enabled:'서버 탈퇴 기능이 비활성화되어 있습니다.',sign_in_required:'로그인 세션을 확인해 주세요.',origin_denied:'허용되지 않은 요청입니다.'})[code]||'권한 검사를 확인하지 못했습니다. 계정은 삭제되지 않았습니다.';
+   };
+  }
   const controller=createAccountController(client,paint,location.origin);
   window.addEventListener('opportune:saved-reload',()=>{const pending=sync.reload();if(!pending)void controller.refresh()});
   login.onclick=()=>void controller.signIn();logout.onclick=()=>void controller.signOut();
