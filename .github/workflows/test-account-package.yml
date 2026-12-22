@@ -1,0 +1,77 @@
+name: Account package verification
+on:
+  push:
+    branches: [dev/account-auth]
+    paths:
+      - '.github/workflows/test-account-package.yml'
+      - 'scripts/package-static-site.py'
+      - 'web/account.mjs'
+      - 'web/auth-config.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Check configured auth package
+        run: |
+          python3 scripts/package-static-site.py --output /tmp/opportune-static
+          test -f /tmp/opportune-static/web/account.mjs
+          test -f /tmp/opportune-static/web/auth-config.json
+          test -s /tmp/opportune-static/web/vendor/supabase.js
+          test -s /tmp/opportune-static/web/vendor/LICENSE
+      - name: Verify configuration guards and official browser SDK in temporary folder
+        run: |
+          python3 - <<'PY'
+          import importlib.util
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          spec=importlib.util.spec_from_file_location('packager','scripts/package-static-site.py')
+          m=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(m)
+          assert m.validate_auth({'enabled':False,'projectUrl':'','publishableKey':'','siteOrigin':m.AUTH_ORIGIN}) is False
+          for key in ['sb_secret_fake','service_role_fake']:
+              try:
+                  m.validate_auth({'enabled':True,'projectUrl':'https://example.supabase.co','publishableKey':key,'siteOrigin':m.AUTH_ORIGIN})
+              except ValueError:
+                  pass
+              else:
+                  raise AssertionError('Unsafe key accepted')
+          with TemporaryDirectory() as d:
+              dest=Path(d)/'vendor'
+              m.install_auth_sdk(dest)
+              assert (dest/'supabase.js').stat().st_size>0
+              assert (dest/'LICENSE').stat().st_size>0
+          print('Configured package and isolated SDK preparation passed; no deployment')
+          PY
+      - name: Verify enabled Google provider and anonymous saved-data denial
+        run: |
+          python3 - <<'PY'
+          import json
+          import urllib.request
+          import urllib.error
+          from pathlib import Path
+          c=json.loads(Path('web/auth-config.json').read_text())
+          def get(path):
+              req=urllib.request.Request(c['projectUrl']+path,headers={'apikey':c['publishableKey']})
+              return urllib.request.urlopen(req,timeout=20)
+          with get('/auth/v1/settings') as res:
+              settings=json.load(res)
+              assert settings.get('external',{}).get('google') is True, 'Google provider not enabled'
+              assert settings.get('external',{}).get('email') is False, 'Email provider must remain disabled for the Google test'
+              print('Google enabled and email provider disabled')
+          try:
+              with get('/rest/v1/saved_opportunities?select=opportunity_id&limit=0') as res:
+                  raise AssertionError('Anonymous role has read access; review table grants')
+          except urllib.error.HTTPError as e:
+              assert e.code in (401,403), 'Unexpected anonymous API response'
+          print('Anonymous saved data access denied')
+          PY
