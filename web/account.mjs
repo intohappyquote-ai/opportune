@@ -70,6 +70,15 @@ export function testEntry(url,store){
   return store.getItem('opportune-auth-test')==='1';
  }catch{return false}
 }
+// Tab-scoped test UI only; server-side authorization is unchanged.
+export function deletionTestEntry(url,store){
+ try{
+  const mode=new URL(url).searchParams.get('delete-test');
+  if(mode==='1')store.setItem('opportune-delete-test','1');
+  if(mode==='0')store.removeItem('opportune-delete-test');
+  return store.getItem('opportune-delete-test')==='1';
+ }catch{return false}
+}
 // This test endpoint is deliberately read-only: no deletion request can be sent by this helper.
 export async function checkDeletionEligibility(client,config,expectedUser,request=fetch){
  try{
@@ -123,7 +132,7 @@ export async function bootAccount(doc=document){
   window.addEventListener('opportune:profile-write',e=>void profileSync.write(e.detail.value,e.detail.kind));
   window.addEventListener('opportune:profile-reload',()=>{const pending=profileSync.reload();if(!pending)void controller.refresh()});
   window.addEventListener('opportune:saved-change',e=>void sync.change(e.detail.add,e.detail.remove));
-  if(new URL(location.href).searchParams.get('delete-test')==='1'){
+  if(deletionTestEntry(location.href,sessionStorage)){
    checkPanel=doc.createElement('section');checkPanel.className='panel';checkPanel.hidden=true;
    checkPanel.style.marginTop='12px';
    const title=doc.createElement('h2');title.textContent='회원 탈퇴 권한 검사 (테스트)';
