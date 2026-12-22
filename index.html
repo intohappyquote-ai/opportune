@@ -172,7 +172,7 @@ function updateAccountOverview(){
 window.addEventListener('opportune:account-state',e=>{
  const next=!!e.detail.authenticated,identity=next?e.detail.identity:null;
  if(identity!==memberIdentity||next!==member){++memberEpoch;memberIdentity=identity;member=next;saved=new Set();saveMode=next?'loading':'guest';seenThrough=null;navigateAfterSave=false;profileMode=next?'loading':'guest';profileBusy=false;fill({});resetActiveProfile();$('medianAmount').value='';updateMedian();for(const id of ['personalResults','interestResults','localResults','urgentResults','newSinceResults','freshResults'])$(id).replaceChildren();$('personalStatus').textContent='맞춤 조건을 설정해 주세요.';if(!member&&['personal','saved'].includes(currentView))go('profile');}
- $('memberSettings').hidden=!member;$('memberSettings').inert=!member;
+ $('memberSettings').hidden=!member;$('memberSettings').inert=!member;if(member&&currentView==='profile')$('profilePanel').open=true;
  const nav=document.querySelector('nav [data-go="profile"]');const label=nav.querySelector('span');if(label)label.textContent=member?'마이페이지':'로그인';else nav.textContent=member?'마이페이지':'로그인';
  profileControls();updateAccountOverview();render();
 });
