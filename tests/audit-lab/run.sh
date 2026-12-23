@@ -68,3 +68,5 @@ python3 tests/audit-lab/archive-integrity-test.py
 python3 tests/audit-lab/retention-review-test.py
 
 python3 tests/audit-lab/restore-quarantine-test.py
+
+/usr/bin/python3 tests/audit-lab/archive-encryption-test.py
