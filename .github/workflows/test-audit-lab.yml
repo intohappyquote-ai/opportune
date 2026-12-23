@@ -1,0 +1,16 @@
+name: Synthetic PostgreSQL audit lab
+on:
+  pull_request:
+    paths:
+      - 'tests/audit-lab/**'
+      - '.github/workflows/test-audit-lab.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - name: Test isolated pgAudit fixture
+        run: bash tests/audit-lab/run.sh
