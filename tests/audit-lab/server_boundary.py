@@ -43,6 +43,20 @@ class AuditSink:
                     CHECK((phase='started' AND outcome='pending') OR
                           (phase='finished' AND outcome<>'pending'))
                 );
+                -- Reject conflict replacement even on a connection with recursive
+                -- triggers disabled. A file owner can still drop these controls.
+                CREATE TRIGGER IF NOT EXISTS reject_conflicting_insert BEFORE INSERT ON events
+                WHEN EXISTS (SELECT 1 FROM events AS e
+                    WHERE e.seq=NEW.seq OR
+                    (e.request_id=NEW.request_id AND e.phase=NEW.phase))
+                BEGIN SELECT RAISE(ABORT,'conflicting event'); END;
+                CREATE TRIGGER IF NOT EXISTS require_matching_start BEFORE INSERT ON events
+                WHEN NEW.phase='finished' AND NOT EXISTS (
+                    SELECT 1 FROM events AS e WHERE e.request_id=NEW.request_id
+                    AND e.phase='started' AND e.actor=NEW.actor AND e.source=NEW.source
+                    AND e.subject_id=NEW.subject_id AND e.operation=NEW.operation
+                    AND e.reason=NEW.reason)
+                BEGIN SELECT RAISE(ABORT,'missing or mismatched start'); END;
                 CREATE TRIGGER IF NOT EXISTS reject_update BEFORE UPDATE ON events
                 BEGIN SELECT RAISE(ABORT,'append-only'); END;
                 CREATE TRIGGER IF NOT EXISTS reject_delete BEFORE DELETE ON events
@@ -52,6 +66,7 @@ class AuditSink:
     def connect(self):
         db = sqlite3.connect(self.path)
         db.execute('PRAGMA synchronous=FULL')
+        db.execute('PRAGMA recursive_triggers=ON')
         return db
 
     def append(self, request_id, ctx, subject, operation, reason, phase, outcome):
