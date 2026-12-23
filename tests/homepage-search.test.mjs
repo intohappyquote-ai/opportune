@@ -157,6 +157,26 @@ try {
   await page.locator('nav [data-go="explore"]').click();
   assert.equal(await page.locator('#results article').count(),3);
   assert.deepEqual(await page.evaluate(()=>[localStorage.getItem('opportune-saved'),localStorage.getItem('opportune-profile-v04'),localStorage.getItem('opportune-checked-day')]),['["legacy"]','{"age":99}','1']);
+  // Test the real confirmation dialog without connecting to Auth or deleting data.
+  await page.evaluate(async()=>{const m=await import('/web/account.mjs');window.testDeleteDialog=m.createDeletionConfirmation(document);window.testDeleteResult='pending';window.testDeleteDialog.open('fixture@example.invalid').then(v=>window.testDeleteResult=v)});
+  const dialog=page.locator('.delete-confirm-dialog'),confirm=dialog.locator('[type="submit"]');
+  await dialog.waitFor({state:'visible'});
+  assert.equal(await confirm.isEnabled(),false);
+  await dialog.locator('input').fill('wrong');
+  assert.equal(await confirm.isEnabled(),false);
+  await dialog.locator('[data-cancel]').click();
+  await page.waitForFunction(()=>window.testDeleteResult===null);
+  await page.evaluate(()=>{window.testDeleteResult='pending';window.testDeleteDialog.open('fixture@example.invalid').then(v=>window.testDeleteResult=v)});
+  await dialog.locator('input').fill('탈퇴');
+  assert.equal(await confirm.isEnabled(),true);
+  await page.setViewportSize({width:320,height:640});
+  assert.equal(await dialog.evaluate(e=>e.getBoundingClientRect().width<=innerWidth),true);
+  await confirm.click();
+  await page.waitForFunction(()=>window.testDeleteResult==='탈퇴');
+  assert.equal(await dialog.isVisible(),false);
+  await page.evaluate(()=>{window.testDeleteResult='pending';window.testDeleteDialog.open('fixture@example.invalid').then(v=>window.testDeleteResult=v)});
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>window.testDeleteResult===null);
   assert.deepEqual(errors,[]);
   console.log('Account-only browser checks passed: guest gates, mock member settings/save/check-date, account switch, reset, responsive layouts, legacy data untouched');
 } finally { await browser.close(); }
