@@ -132,17 +132,49 @@ export async function deleteTestAccount(client,config,expectedUser,confirmation,
   return codes[response.status]?.includes(result.code)?result.code:'deletion_uncertain';
  }catch{return 'deletion_uncertain'}
 }
+// User-facing wording is shared across the eligibility and deletion steps.
+export function deletionMessage(code){
+ return ({
+  test_ready:'탈퇴할 수 있는 테스트 계정입니다. 아직 삭제하지 않았습니다.',
+  test_account_only:'현재 계정은 테스트용 탈퇴 대상이 아닙니다. 계정은 유지됩니다.',
+  recent_sign_in_required:'보안을 위해 로그인 후 5분 이내에 탈퇴해야 합니다. 로그아웃 후 다시 로그인하고 진행해 주세요.',
+  not_enabled:'현재 회원 탈퇴 기능은 점검 중입니다. 계정은 유지됩니다.',
+  sign_in_required:'로그인 상태를 확인할 수 없습니다. 다시 로그인해 주세요.',
+  origin_denied:'허용되지 않은 접속입니다. 공식 OPPORTUNE 페이지를 이용해 주세요.',
+  check_failed:'권한을 확인하지 못했습니다. 계정은 삭제되지 않았습니다.',
+  deletion_uncertain:'삭제 결과를 확인할 수 없습니다. 다시 시도하지 말고 관리자에게 계정 상태를 확인해 주세요.'
+ })[code]||'요청을 처리하지 못했습니다. 계정 상태를 확인해 주세요.';
+}
+// A native accessible dialog, separate from the destructive network request.
+export function createDeletionConfirmation(doc){
+ const dialog=doc.createElement('dialog');dialog.className='delete-confirm-dialog';dialog.setAttribute('aria-labelledby','deleteConfirmTitle');
+ dialog.innerHTML='<form><h2 id="deleteConfirmTitle">정말 회원 탈퇴하시겠어요?</h2><p>현재 OPPORTUNE 계정과 저장 공고, 맞춤 조건, 관심 분야가 영구 삭제됩니다. 다시 가입해도 이전 데이터는 복원되지 않습니다.</p><p>Google 계정 자체는 삭제되지 않습니다. 기존 기기 내 별도 데이터에는 영향을 주지 않습니다.</p><p class="delete-confirm-account"></p><label>확인을 위해 <strong>탈퇴</strong>를 입력해 주세요.<input type="text" autocomplete="off" spellcheck="false" maxlength="10" aria-label="탈퇴 확인 문구" /></label><div class="delete-confirm-actions"><button type="button" data-cancel>취소</button><button type="submit" class="delete-danger" disabled>회원 탈퇴</button></div></form>';
+ const form=dialog.querySelector('form'),input=dialog.querySelector('input'),submit=dialog.querySelector('[type="submit"]'),cancel=dialog.querySelector('[data-cancel]');
+ let settle=null;
+ const finish=value=>{const resolve=settle;settle=null;input.value='';submit.disabled=true;dialog.querySelector('.delete-confirm-account').textContent='';if(dialog.open)dialog.close();if(resolve)resolve(value)};
+ input.addEventListener('input',()=>{submit.disabled=input.value!=='탈퇴'});
+ form.addEventListener('submit',e=>{e.preventDefault();if(input.value==='탈퇴')finish('탈퇴')});
+ cancel.addEventListener('click',()=>finish(null));
+ dialog.addEventListener('cancel',e=>{e.preventDefault();finish(null)});
+ dialog.addEventListener('close',()=>{if(!dialog.open&&settle)finish(null)});
+ doc.body.append(dialog);
+ return {open(accountLabel){
+  if(settle||typeof dialog.showModal!=='function')return Promise.resolve(null);
+  input.value='';submit.disabled=true;dialog.querySelector('.delete-confirm-account').textContent=accountLabel?'현재 로그인 계정: '+accountLabel:'현재 로그인한 테스트 계정';
+  return new Promise(resolve=>{settle=resolve;try{dialog.showModal();cancel.focus()}catch{finish(null)}});
+ },cancel:()=>{if(settle)finish(null)}};
+}
 export async function bootAccount(doc=document){
  const panel=doc.getElementById('accountPanel');
  if(!panel)return;
  const status=doc.getElementById('accountStatus'),login=doc.getElementById('googleSignIn'),
  logout=doc.getElementById('accountSignOut');
  const email=doc.getElementById('accountEmail');
- let sync=null,profileSync=null,checkPanel=null,checkButton=null,checkStatus=null,checkIdentity=null,checkEpoch=0,checking=false,deleteButton=null,deleteReady=false,deleting=false;
+ let sync=null,profileSync=null,checkPanel=null,checkButton=null,checkStatus=null,checkIdentity=null,checkEpoch=0,checking=false,deleteButton=null,deleteReady=false,deleting=false,confirmationDialog=null,confirming=false,uncertainUser=null;
  const paint=({status:state,user,busy})=>{
   const nextIdentity=state==='signed-in'&&!busy?user.id:null;
-  if(nextIdentity!==checkIdentity){++checkEpoch;checkIdentity=nextIdentity;checking=false;deleteReady=false;if(deleteButton)deleteButton.hidden=true;if(checkStatus)checkStatus.textContent='삭제 없이 서버 권한만 확인합니다.';}
-  if(checkPanel){checkPanel.hidden=!checkIdentity;checkButton.disabled=!checkIdentity||checking||deleting;if(deleteButton)deleteButton.disabled=!checkIdentity||!deleteReady||checking||deleting;}
+  if(nextIdentity!==checkIdentity){++checkEpoch;checkIdentity=nextIdentity;checking=false;deleteReady=false;confirmationDialog?.cancel();if(deleteButton)deleteButton.hidden=true;if(checkStatus)checkStatus.textContent='삭제 없이 서버 권한만 확인합니다.';}
+  if(checkPanel){checkPanel.hidden=!checkIdentity;checkButton.disabled=!checkIdentity||checking||deleting||confirming||uncertainUser===checkIdentity;if(deleteButton)deleteButton.disabled=!checkIdentity||!deleteReady||checking||deleting||confirming||uncertainUser===checkIdentity;}
   window.dispatchEvent(new CustomEvent('opportune:account-state',{detail:{authenticated:state==='signed-in'&&!busy,identity:state==='signed-in'&&!busy?user.id:null}}));
   if(profileSync){if(state==='signed-in'&&!busy)void profileSync.connect(user.id);else profileSync.clear(state==='error'?'error':'guest')}
   if(sync){if(state==='signed-in'&&!busy)void sync.connect(user.id);else if(state==='guest'&&!busy)sync.clear();else sync.clear(state==='error'?'error':'loading')}
@@ -168,26 +200,28 @@ export async function bootAccount(doc=document){
   window.addEventListener('opportune:profile-reload',()=>{const pending=profileSync.reload();if(!pending)void controller.refresh()});
   window.addEventListener('opportune:saved-change',e=>void sync.change(e.detail.add,e.detail.remove));
   if(deletionTestEntry(location.href,sessionStorage)){
-   checkPanel=doc.createElement('section');checkPanel.className='panel';checkPanel.hidden=true;
-   checkPanel.style.marginTop='12px';
-   const title=doc.createElement('h2');title.textContent='회원 탈퇴 권한 검사 (테스트)';
+   checkPanel=doc.createElement('section');checkPanel.className='delete-settings';checkPanel.hidden=true;checkPanel.id='deleteTestPanel';confirmationDialog=createDeletionConfirmation(doc);
+   const title=doc.createElement('h2');title.textContent='회원 탈퇴';title.className='my-form-title';
    checkButton=doc.createElement('button');checkButton.type='button';checkButton.textContent='삭제 없이 권한 확인';checkButton.disabled=true;
-   checkStatus=doc.createElement('p');checkStatus.className='muted';checkStatus.setAttribute('role','status');checkStatus.textContent='삭제 없이 서버 권한만 확인합니다.';
-   deleteButton=doc.createElement('button');deleteButton.type='button';deleteButton.textContent='테스트 계정 실제 탈퇴';deleteButton.hidden=true;deleteButton.disabled=true;deleteButton.style.marginLeft='8px';
-   checkPanel.append(title,checkStatus,checkButton,deleteButton);doc.getElementById('memberSettings')?.append(checkPanel);
+   checkStatus=doc.createElement('p');checkStatus.className='muted';checkStatus.setAttribute('role','status');checkStatus.textContent='테스트 전용 · 삭제 없이 권한을 확인할 수 있습니다.';
+   deleteButton=doc.createElement('button');deleteButton.type='button';deleteButton.textContent='테스트 계정 탈퇴';deleteButton.hidden=true;deleteButton.disabled=true;deleteButton.className='delete-danger';
+   const actions=doc.createElement('div');actions.className='delete-confirm-actions';actions.append(checkButton,deleteButton);checkPanel.append(title,checkStatus,actions);const privacy=doc.getElementById('myPrivacyPanel');const mount=privacy?.querySelector('.my-setting-body');if(!mount)throw Error('Deletion settings unavailable');mount.append(checkPanel);const note=doc.getElementById('deletionPendingNote');if(note)note.hidden=true;
    checkButton.onclick=async()=>{
-    if(!checkIdentity||checking||deleting)return;
+    if(!checkIdentity||checking||deleting||confirming||uncertainUser===checkIdentity)return;
     const id=checkIdentity,epoch=++checkEpoch;checking=true;deleteReady=false;deleteButton.hidden=true;deleteButton.disabled=true;checkButton.disabled=true;checkStatus.textContent='권한 확인 중…';
     const code=await checkDeletionEligibility(client,config,id);
     if(epoch!==checkEpoch||id!==checkIdentity)return;
     checking=false;checkButton.disabled=false;deleteReady=code==='test_ready';deleteButton.hidden=!deleteReady;deleteButton.disabled=!deleteReady;
-    checkStatus.textContent=({test_ready:'PASS: 지정된 테스트 계정입니다. 삭제는 실행하지 않았습니다.',test_account_only:'PASS: 지정된 테스트 계정이 아니므로 탈퇴가 차단되었습니다.',recent_sign_in_required:'최근 로그인이 필요합니다. 로그아웃 후 다시 로그인하고 테스트 링크를 여세요.',not_enabled:'서버 탈퇴 기능이 비활성화되어 있습니다.',sign_in_required:'로그인 세션을 확인해 주세요.',origin_denied:'허용되지 않은 요청입니다.'})[code]||'권한 검사를 확인하지 못했습니다. 계정은 삭제되지 않았습니다.';
+    checkStatus.textContent=deletionMessage(code);
    };
    deleteButton.onclick=async()=>{
-    if(!checkIdentity||!deleteReady||checking||deleting)return;
+    if(!checkIdentity||!deleteReady||checking||deleting||confirming||uncertainUser===checkIdentity)return;
     const id=checkIdentity,epoch=checkEpoch;
-    const phrase=window.prompt('현재 로그인한 테스트 계정과 서버에 저장된 공고·맞춤 설정이 영구 삭제됩니다. 다른 계정이나 Google 계정은 삭제하지 않습니다. 계속하려면 탈퇴 를 입력하세요.');
-    if(phrase!=='탈퇴'||epoch!==checkEpoch||id!==checkIdentity)return;
+    confirming=true;checkButton.disabled=true;deleteButton.disabled=true;
+    const phrase=await confirmationDialog.open(email?.textContent||'');
+    confirming=false;
+    if(epoch!==checkEpoch||id!==checkIdentity){if(checkIdentity){checkButton.disabled=uncertainUser===checkIdentity;deleteButton.disabled=!deleteReady||uncertainUser===checkIdentity}return}
+    if(phrase!=='탈퇴'){checkButton.disabled=false;deleteButton.disabled=!deleteReady;return;}
     deleting=true;deleteReady=false;checkButton.disabled=true;deleteButton.disabled=true;logout.disabled=true;
     checkStatus.textContent='탈퇴 권한 재검사 및 처리 중…';
     const code=await deleteTestAccount(client,config,id,phrase);
@@ -199,8 +233,9 @@ export async function bootAccount(doc=document){
     }
     if(epoch!==checkEpoch||id!==checkIdentity){void controller.refresh();return}
     logout.disabled=false;deleteButton.hidden=true;
-    checkButton.disabled=code==='deletion_uncertain';
-    checkStatus.textContent=code==='deletion_uncertain'?'삭제 결과를 확인할 수 없습니다. 재시도하지 말고 Supabase Users에서 먼저 확인하세요.':code==='recent_sign_in_required'?'최근 로그인이 필요합니다. 로그아웃 후 다시 로그인하세요.':'탈퇴 권한을 다시 확인해야 합니다. 응답: '+code;
+    if(code==='deletion_uncertain')uncertainUser=id;
+    checkButton.disabled=uncertainUser===id;
+    checkStatus.textContent=deletionMessage(code);
    };
   }
   const controller=createAccountController(client,paint,location.origin);
