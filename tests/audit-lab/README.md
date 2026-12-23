@@ -14,3 +14,5 @@ Python boundary invokes an allowlisted operation in the isolated PostgreSQL lab 
 
 ## Exit review
 See [production readiness review](production-readiness-review.md) for the 41 PASS groups and unresolved operational/approval gates. No new service or production implementation is authorized by the test results.
+
+See [production access inventory and integration matrix](production-access-inventory.md) for the source-based review and 12 planned integration checks. These checks are not completed production tests.
