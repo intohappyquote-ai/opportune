@@ -11,3 +11,6 @@ The separate SQL prototype creates a private fixture schema, dedicated synthetic
 
 ## Trusted boundary experiment (synthetic only)
 Python boundary invokes an allowlisted operation in the isolated PostgreSQL lab and commits a start event to a separate local SQLite file before access. It records outcome separately; a failure to start prevents access, a failure after database commit withholds results and requires reconciliation (never automatic retry). Tests exercise actual fixture DB reads and writes, simulated disconnect, pending records on reopen, and ordinary append-only trigger enforcement. The context is injected by the lab, not real human authentication; the file is on the same runner and the owner can alter/delete it. No independent trust domain, encryption, retention, backups, real client IP attribution, idempotency or production integration. This is not a production audit system; do not install it on Supabase. No real data or production secrets.
+
+## Exit review
+See [production readiness review](production-readiness-review.md) for the 41 PASS groups and unresolved operational/approval gates. No new service or production implementation is authorized by the test results.
