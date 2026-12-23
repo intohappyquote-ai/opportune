@@ -14,7 +14,7 @@
 ## 확인 순서 (읽기 전용)
 1. [확인 완료: 2026-12-23 운영자 콘솔 화면] Supabase OPPORTUNE 프로젝트 Free 플랜, Production, Northeast Asia (Tokyo), ap-northeast-1. 조직 접근 가능 관리자 1명(Owner). 기본 DB 리전 확인이며 모든 처리 위치나 보존 설정이 확인된 것은 아니다. 콘솔 공지에 따르면 기존 사용자에 대한 새 Terms of Service 및 DPA 적용일은 2027-01-01이며 출시 전 변경본 확인 필요.
 2. [일부 확인: 2026-12-23 운영자 콘솔 화면] Authentication → Audit Logs → Write audit logs to the database OFF. 신규 audit_log_entries DB 기록 설정 비활성화. 기존 행 존재 여부, 별도 Auth 서비스 로그의 실제 보유기간은 미확인. 2026-12-23 Database → Backups → Scheduled backups 운영자 화면에서 Free 플랜에 프로젝트 정기 백업 미포함, Pro는 최대 7일 제공 확인. 현재 사용자 이용 가능 정기 백업 없음. 공급자 내부 복구 사본, 수동 백업 및 기타 복구 설정은 미확인. 출시 전 백업·복구 정책과 삭제된 개인정보의 복원 방지 절차를 검토한다. 설정 변경 없음. 실제 고객 식별자나 토큰을 공개하지 않는다.
-3. Cloudflare Workers observability 설정 및 로그 보유기간 확인.
+3. [설정 확인: 운영자 제공 콘솔 화면] Workers & Pages → opportune → Observability: Workers Free, Workers Observability is Disabled. 화면 안내 무료 Observability 한도 0.5 GB/day (활성화 시). 현재 해당 기능의 이벤트 수집 비활성화. 별도 공급자 네트워크·보안·운영 기록, 과거 기록 및 실제 보유기간은 미확인. 설정 변경 없음.
 4. Google Auth Platform Data Access의 scope, Auth metadata 항목 및 문의 Gmail 처리 절차 확인.
 5. 실제 계약 주체, 재위탁·이전 위치, 연락처·이전 근거·보유기간을 확정한 후 공개용 고지 작성.
 
