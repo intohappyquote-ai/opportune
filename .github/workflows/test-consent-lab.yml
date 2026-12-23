@@ -1,0 +1,15 @@
+name: Synthetic terms and consent policy
+on:
+  pull_request:
+    paths:
+      - 'tests/consent-lab/**'
+      - '.github/workflows/test-consent-lab.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 tests/consent-lab/consent_test.py
