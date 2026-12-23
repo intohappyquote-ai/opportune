@@ -1,0 +1,18 @@
+name: Review-only legal document preview
+on:
+  pull_request:
+    paths:
+      - 'tests/legal-preview/**'
+      - 'docs/terms-of-service-draft-ko.md'
+      - 'docs/privacy-policy-release-draft-ko.md'
+      - 'scripts/package-static-site.py'
+      - '.github/workflows/test-legal-preview.yml'
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 tests/legal-preview/preview_test.py
