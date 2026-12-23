@@ -14,3 +14,4 @@ jobs:
       - uses: actions/checkout@v6
       - run: python3 tests/consent-lab/consent_test.py
       - run: python3 tests/consent-lab/history_test.py
+      - run: python3 tests/consent-lab/replay_test.py
