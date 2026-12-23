@@ -12,7 +12,7 @@
 개인정보 보호법 제28조의8 국외 이전 근거 및 고지 사항: 이전 항목, 국가, 시기와 방법, 이전받는 자의 명칭·연락처, 목적 및 보유·이용 기간, 거부 방법 및 효과. 계약 체결·이행에 필요한 위탁·보관과 공개/고지 요건 또는 별도 동의 등 실제 상황에 맞는 근거를 검토하고 제3자 제공과 위탁을 구분한다. 외국 DPA나 GDPR 준수만으로 국내법상 적법성을 확정하지 않는다. 법 제26조, 제30조 및 시행령 관련 보호조치도 검토한다.
 
 ## 확인 순서 (읽기 전용)
-1. Supabase 프로젝트의 Region과 Plan을 확인한다. 기존 도쿄 설정 보고를 검증한다.
+1. [확인 완료: 2026-12-23 운영자 콘솔 화면] Supabase OPPORTUNE 프로젝트 Free 플랜, Production, Northeast Asia (Tokyo), ap-northeast-1. 조직 접근 가능 관리자 1명(Owner). 기본 DB 리전 확인이며 모든 처리 위치나 보존 설정이 확인된 것은 아니다. 콘솔 공지에 따르면 기존 사용자에 대한 새 Terms of Service 및 DPA 적용일은 2027-01-01이며 출시 전 변경본 확인 필요.
 2. Auth Audit Logs의 DB 저장 여부 및 백업·로그 설정을 확인한다. 실제 고객 식별자나 토큰을 공개하지 않는다.
 3. Cloudflare Workers observability 설정 및 로그 보유기간 확인.
 4. Google Auth Platform Data Access의 scope, Auth metadata 항목 및 문의 Gmail 처리 절차 확인.
