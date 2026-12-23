@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {validateConfig,oauthOptions,createAccountController,testEntry,deletionTestEntry,checkDeletionEligibility} from '../web/account.mjs';
+import {validateConfig,oauthOptions,createAccountController,testEntry,deletionTestEntry,checkDeletionEligibility,deleteTestAccount} from '../web/account.mjs';
 const origin='https://opportune.handong0928.workers.dev';
 const config={enabled:true,siteOrigin:origin,projectUrl:'https://example.supabase.co',publishableKey:'sb_publishable_example'};
 assert.equal(validateConfig({enabled:false},origin),null);
@@ -59,3 +59,41 @@ assert.equal(deletionTestEntry(origin+'/#profile',deletionStore),false);
 assert.equal(deletionTestEntry(origin,{getItem(){throw Error('storage unavailable')}}),false);
 assert.equal(deletionTestEntry(origin+'/?delete-test=1', {setItem(){throw Error('storage unavailable')}}),false);
 console.log('Deletion test entry survives OAuth redirect and supports explicit opt-out');
+
+let actions=[];
+const deleteMock=async(url,options)=>{
+ const body=JSON.parse(options.body);actions.push(body.confirmation);
+ assert.equal(url,config.projectUrl+'/functions/v1/delete-account');
+ assert.deepEqual(Object.keys(body),['confirmation']);
+ assert.equal(options.headers.Authorization,'Bearer mock.jwt.token');
+ return new Response(JSON.stringify({code:body.confirmation==='CHECK_MY_ACCOUNT'?'test_ready':'deleted'}),{status:200});
+};
+assert.equal(await deleteTestAccount(sessionClient,config,'b','',deleteMock),'cancelled');
+assert.equal(await deleteTestAccount(sessionClient,config,'b','DELETE',deleteMock),'cancelled');
+assert.equal(await deleteTestAccount(sessionClient,config,'a','탈퇴',deleteMock),'sign_in_required');
+assert.deepEqual(actions,[]);
+assert.equal(await deleteTestAccount(sessionClient,config,'b','탈퇴',async()=>new Response(JSON.stringify({code:'test_account_only'}),{status:403})),'test_account_only');
+assert.equal(await deleteTestAccount(sessionClient,config,'b','탈퇴',deleteMock),'deleted');
+assert.deepEqual(actions,['CHECK_MY_ACCOUNT','DELETE_MY_ACCOUNT']);
+assert.equal(await deleteTestAccount(sessionClient,config,'b','탈퇴',async(url,opts)=>{
+ if(JSON.parse(opts.body).confirmation==='CHECK_MY_ACCOUNT')return new Response(JSON.stringify({code:'test_ready'}));
+ throw Error('network loss');
+}),'deletion_uncertain');
+assert.equal(await deleteTestAccount(sessionClient,config,'b','탈퇴',async(url,opts)=>new Response(JSON.stringify({code:'test_ready'}))),'deletion_uncertain');
+assert.equal(await deleteTestAccount(sessionClient,config,'b','탈퇴',async(url,opts)=>JSON.parse(opts.body).confirmation==='CHECK_MY_ACCOUNT'?new Response(JSON.stringify({code:'test_ready'})):new Response(JSON.stringify({code:'recent_sign_in_required'}),{status:403})),'recent_sign_in_required');
+let cleanupUser={id:'b'},cleanupCalls=0,cleanupStates=[];
+const cleanupClient={auth:{
+ getSession:async()=>({data:{session:cleanupUser?{user:cleanupUser}:null}}),
+ getUser:async()=>({data:{user:cleanupUser}}),
+ signOut:async opts=>{assert.deepEqual(opts,{scope:'local'});cleanupCalls++;cleanupUser=null;return {}},
+ onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})
+}};
+const cleanup=createAccountController(cleanupClient,v=>cleanupStates.push(v),origin);
+await cleanup.refresh();
+assert.equal(await cleanup.finishDeletion('a'),false);
+assert.equal(cleanupCalls,0);
+assert.equal(await cleanup.finishDeletion('b'),true);
+assert.equal(cleanupCalls,1);
+assert.equal(cleanupStates.at(-1).status,'guest');
+cleanup.dispose();
+console.log('Explicit test account deletion and local session cleanup checks passed (mock only)');
