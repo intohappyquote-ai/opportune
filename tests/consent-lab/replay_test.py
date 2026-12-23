@@ -200,7 +200,10 @@ class ReplayTests(unittest.TestCase):
           WHEN NEW.item_key='privacy_notice' BEGIN SELECT RAISE(ABORT,'fixture failure'); END""")
         with self.assertRaises(sqlite3.DatabaseError): self.submit(t)
         self.assertEqual(history(self.db,self.a),[])
-        self.assertEqual(revision(self.db,self.a),0)
+        self.assertEqual(revision(self.db,self.a.subject),0)
+        self.assertEqual(self.db.execute(
+            'SELECT used FROM fixture_requests WHERE token_hash=?',
+            (token_digest(t),)).fetchone()[0],0)
         self.db.execute("DROP TRIGGER fail_fixture")
         self.assertEqual(self.submit(t),3)
     def test_invalid_choices_do_not_consume(self):
