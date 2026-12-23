@@ -44,3 +44,10 @@
 - 현재 세션 pgaudit.log = none, pgaudit.role = 빈 값, log_connections = off, current_user = postgres.
 - 해당 세션 및 확장 메타데이터 확인 결과이며 모든 역할/접속 경로의 설정을 검증한 것은 아님. 설치, 권한 변경, 로깅 활성화 없음.
 - 다음: 확장 버전, preload 여부 및 pg_settings 설정 context 확인. 실제 회원 정보 조회 없이 진행. 장기 보존 및 관리자 직접 조회 감사 범위는 여전히 미검증.
+
+### 2차 읽기 전용 점검 (운영자 제공 SQL Editor 화면)
+- shared_preload_libraries에 pgaudit 포함, context=postmaster. 확장 설치 여부와 라이브러리 사전 로드는 구별한다. 첫 번째 SELECT의 버전 결과는 화면에 표시되지 않아 미확인.
+- 현재 세션 pgaudit.log=none, pgaudit.log_parameter=off, pgaudit.log_relation=off, pgaudit.log_statement=on, pgaudit.role 빈 값 (각 context=superuser); log_connections=off (superuser-backend).
+- Supabase 공식 pgAudit 문서는 역할 단위 설정을 안내하고 쿼리 결과 행은 기본적으로 기록하지 않으며 pgaudit.log_parameter 설정 변경은 지원하지 않는다고 명시한다. Dashboard SQL Editor는 postgres 역할로 실행되고 사용자 UUID 등 주석이 추가될 수 있으나 Table Editor/Auth Users 등 모든 직접 접근의 귀속과 대상 행 추적까지 증명하지 않는다.
+- 다음 점검: 확장 버전과 관련 역할별 감사 설정을 한 결과로 읽기 전용 확인. 실제 회원 자료 조회, 확장 설치, 역할 변경, 감사 로그 활성화 없음. 무료 로그 장기 보존 및 우회 경로 검증 미완료.
+- 근거: https://supabase.com/docs/guides/database/extensions/pgaudit ; https://supabase.com/kb/troubleshooting/tracking-postgres-role-activity-to-specific-dashboard-users-8d3715
