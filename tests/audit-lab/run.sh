@@ -58,3 +58,5 @@ assert any('postgres postgres' in line for line in lines if 'AUDIT: SESSION,' in
 print('PASS: database role visible; not proof of dashboard human identity')
 print('Synthetic experiment only; no production coverage or retention claim.')
 PY
+
+bash tests/audit-lab/admin-prototype-test.sh
