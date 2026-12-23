@@ -66,3 +66,5 @@ python3 tests/audit-lab/server-boundary-test.py
 python3 tests/audit-lab/archive-integrity-test.py
 
 python3 tests/audit-lab/retention-review-test.py
+
+python3 tests/audit-lab/restore-quarantine-test.py
