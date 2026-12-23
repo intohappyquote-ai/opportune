@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {validateConfig,oauthOptions,createAccountController,testEntry,deletionTestEntry,checkDeletionEligibility,deleteTestAccount} from '../web/account.mjs';
+import {validateConfig,oauthOptions,createAccountController,testEntry,deletionTestEntry,checkDeletionEligibility,deleteTestAccount,deletionMessage} from '../web/account.mjs';
 const origin='https://opportune.handong0928.workers.dev';
 const config={enabled:true,siteOrigin:origin,projectUrl:'https://example.supabase.co',publishableKey:'sb_publishable_example'};
 assert.equal(validateConfig({enabled:false},origin),null);
@@ -97,3 +97,9 @@ assert.equal(cleanupCalls,1);
 assert.equal(cleanupStates.at(-1).status,'guest');
 cleanup.dispose();
 console.log('Explicit test account deletion and local session cleanup checks passed (mock only)');
+
+assert.match(deletionMessage('recent_sign_in_required'),/5분/);
+assert.match(deletionMessage('not_enabled'),/점검 중/);
+assert.match(deletionMessage('test_account_only'),/유지/);
+assert.match(deletionMessage('deletion_uncertain'),/다시 시도하지/);
+assert.match(deletionMessage('check_failed'),/삭제되지 않았습니다/);
