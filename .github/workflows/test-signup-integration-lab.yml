@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v6
         with:
-          ref: 6a759a96707abf8d431eaf62825f3f082c45cc2d
+          ref: 6db654e9cde0a9212473928d9f8c4f6a2cb6666e
           path: _fixture_consent
           persist-credentials: false
       - name: Run pinned fixture integration
