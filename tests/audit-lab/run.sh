@@ -62,3 +62,5 @@ PY
 bash tests/audit-lab/admin-prototype-test.sh
 
 python3 tests/audit-lab/server-boundary-test.py
+
+python3 tests/audit-lab/archive-integrity-test.py
