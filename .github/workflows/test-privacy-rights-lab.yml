@@ -1,0 +1,15 @@
+name: Synthetic privacy rights workflow
+on:
+  pull_request:
+    paths:
+      - 'tests/privacy-rights-lab/**'
+      - '.github/workflows/test-privacy-rights-lab.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 tests/privacy-rights-lab/workflow_test.py
