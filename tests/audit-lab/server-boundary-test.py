@@ -77,3 +77,35 @@ with tempfile.TemporaryDirectory() as directory:
     print('PASS: append-only triggers reject ordinary mutation; no fixture payload stored')
     # Independent connection/file does not mean independent trust domain.
     print('LIMIT: local file owner can alter/delete the log; no production durability or dashboard coverage.')
+
+# Regression: SQLite REPLACE may bypass DELETE triggers if recursive triggers
+# are disabled. The BEFORE INSERT conflict check must protect ordinary writers
+# even when this connection setting is off.
+with tempfile.TemporaryDirectory() as directory:
+    path=Path(directory)/'fixture-integrity.sqlite'
+    sink=AuditSink(path)
+    sink.append('fixture-pair',CTX,101,'read','support','started','pending')
+    with closing(sqlite3.connect(path)) as db:
+        db.execute('PRAGMA recursive_triggers=OFF')
+        original=db.execute('SELECT * FROM events').fetchall()
+        columns='seq,request_id,time_utc,actor,source,subject_id,operation,reason,phase,outcome'
+        insert='INSERT OR REPLACE INTO events ('+columns+') VALUES (?,?,?,?,?,?,?,?,?,?)'
+        for replacements in ({5:999},{1:'other-request'},{0:99,5:999}):
+            changed=list(original[0])
+            for index,value in replacements.items():
+                changed[index]=value
+            expect(sqlite3.DatabaseError,lambda:db.execute(insert,changed))
+        assert db.execute('SELECT * FROM events').fetchall()==original
+    print('PASS: conflict replacement blocked even with recursive triggers disabled')
+    other=TrustedFixtureContext('fixture_admin_b','127.0.0.1')
+    expect(sqlite3.DatabaseError,lambda:sink.append('missing-start',CTX,101,'read','support','finished','success'))
+    expect(sqlite3.DatabaseError,lambda:sink.append('fixture-pair',other,101,'read','support','finished','success'))
+    expect(sqlite3.DatabaseError,lambda:sink.append('fixture-pair',CTX,102,'read','support','finished','success'))
+    expect(sqlite3.DatabaseError,lambda:sink.append('fixture-pair',CTX,101,'delete','support','finished','success'))
+    expect(sqlite3.DatabaseError,lambda:sink.append('fixture-pair',CTX,101,'read','security_review','finished','success'))
+    assert sink.pending()==[('fixture-pair',)]
+    sink.append('fixture-pair',CTX,101,'read','support','finished','success')
+    expect(sqlite3.DatabaseError,lambda:sink.append('fixture-pair',CTX,101,'read','support','finished','uncertain'))
+    assert not sink.pending()
+    print('PASS: missing, mismatched and repeated completion records blocked')
+    print('LIMIT: file owner or schema administrator can remove triggers; no independent production trust boundary.')
