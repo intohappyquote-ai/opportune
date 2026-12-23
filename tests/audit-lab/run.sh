@@ -60,3 +60,5 @@ print('Synthetic experiment only; no production coverage or retention claim.')
 PY
 
 bash tests/audit-lab/admin-prototype-test.sh
+
+python3 tests/audit-lab/server-boundary-test.py
