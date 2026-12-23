@@ -51,3 +51,8 @@
 - Supabase 공식 pgAudit 문서는 역할 단위 설정을 안내하고 쿼리 결과 행은 기본적으로 기록하지 않으며 pgaudit.log_parameter 설정 변경은 지원하지 않는다고 명시한다. Dashboard SQL Editor는 postgres 역할로 실행되고 사용자 UUID 등 주석이 추가될 수 있으나 Table Editor/Auth Users 등 모든 직접 접근의 귀속과 대상 행 추적까지 증명하지 않는다.
 - 다음 점검: 확장 버전과 관련 역할별 감사 설정을 한 결과로 읽기 전용 확인. 실제 회원 자료 조회, 확장 설치, 역할 변경, 감사 로그 활성화 없음. 무료 로그 장기 보존 및 우회 경로 검증 미완료.
 - 근거: https://supabase.com/docs/guides/database/extensions/pgaudit ; https://supabase.com/kb/troubleshooting/tracking-postgres-role-activity-to-specific-dashboard-users-8d3715
+
+### 3차 읽기 전용 점검 (운영자 제공 SQL Editor 화면)
+- pgAudit default_version=17.1, installed_version=NULL. postgres, service_role, authenticator, supabase_auth_admin의 pg_roles.rolconfig에서 pgaudit.* 설정 없음. 데이터베이스별 설정이나 다른 역할의 설정까지 확인한 것은 아니다.
+- 사전 환경 점검 3회 완료. 운영 DB의 확장 설치, 역할 변경, 로깅 변경은 수행하지 않았다.
+- 다음 단계는 별도 테스트 환경의 합성 데이터로 감사 기록의 실제 포착 범위 및 설정 가능 여부 검증. 기존 Free 프로젝트와 분리된 실험 환경을 확보하기 전 운영 DB에 광범위한 감사를 활성화하지 않는다. SQL 로그는 조회된 행·대상 회원·실제 작업자 귀속을 항상 증명하지 않으며 장기 보존·위변조 방지·직접 접근 통제는 미검증이다. 무료 프로젝트 추가 가능 여부 및 비용을 확인한 뒤 생성 여부를 결정한다.
