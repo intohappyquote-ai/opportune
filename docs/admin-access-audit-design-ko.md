@@ -38,3 +38,9 @@
 4. 독립 보관·무결성·복원·보존 종료 파기·접근기록 점검 검증. 실제 시행 가능한 운영 절차로 확정.
 
 현재까지 조사 및 설계만 수행. Supabase/Cloudflare 설정, 회원 탈퇴 플래그, 운영 브랜치 또는 비용 변경 없음.
+
+## 운영 DB 읽기 전용 점검 결과 (운영자 제공 SQL Editor 화면)
+- pg_available_extensions: pgaudit 사용 가능 true, pg_extension 설치 여부 false.
+- 현재 세션 pgaudit.log = none, pgaudit.role = 빈 값, log_connections = off, current_user = postgres.
+- 해당 세션 및 확장 메타데이터 확인 결과이며 모든 역할/접속 경로의 설정을 검증한 것은 아님. 설치, 권한 변경, 로깅 활성화 없음.
+- 다음: 확장 버전, preload 여부 및 pg_settings 설정 context 확인. 실제 회원 정보 조회 없이 진행. 장기 보존 및 관리자 직접 조회 감사 범위는 여전히 미검증.
