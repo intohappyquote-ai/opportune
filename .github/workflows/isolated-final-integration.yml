@@ -92,6 +92,10 @@ jobs:
           git show 0163544fa63a96c81255c10bf3e72995feeab165:tests/beta-invite-lab/identity_invite_bridge_test.py > tests/beta-invite-lab/identity_invite_bridge_test.py
           test "$(git hash-object tests/beta-invite-lab/identity_invite_bridge_test.py)" = "aac4641f35e17507d9f26bab2d0ef5a40a7a86b5"
           python3 tests/beta-invite-lab/identity_invite_bridge_test.py
+          git fetch --no-tags --depth=1 origin ace8bdb0f1336e2ff7e16ab5777215246c7d2210
+          git show ace8bdb0f1336e2ff7e16ab5777215246c7d2210:tests/beta-invite-lab/hook_contract_test.py > tests/beta-invite-lab/hook_contract_test.py
+          test "$(git hash-object tests/beta-invite-lab/hook_contract_test.py)" = "7bf17f472d698b050e884b8d2ad0fa96e6b2af94"
+          python3 tests/beta-invite-lab/hook_contract_test.py
       - name: Install test dependencies
         run: |
           npm install --no-save --no-package-lock playwright
