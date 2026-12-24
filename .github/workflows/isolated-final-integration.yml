@@ -90,5 +90,19 @@ jobs:
           trap 'kill $! 2>/dev/null || true' EXIT
           for i in {1..20}; do curl -fsS http://127.0.0.1:8765/index.html >/dev/null && break; sleep 1; done
           node tests/release-smoke.test.mjs
+          # Modify only the disposable runner copy: block all non-local browser requests
+          # and disable live authentication before any page navigation.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('tests/homepage-search.test.mjs')
+          s = p.read_text()
+          anchor = '  const errors=[];'
+          assert s.count(anchor) == 1
+          s = s.replace(anchor, """  await page.route('**/*',r=>new URL(r.request().url()).origin==='http://127.0.0.1:8765'?r.continue():r.abort());
+            await page.route('**/web/auth-config.json',r=>r.fulfill({json:{enabled:false}}));
+            const errors=[];""")
+          p.write_text(s)
+          PY
+          node tests/homepage-search.test.mjs
       - name: Run synthetic database audit
         run: bash tests/audit-lab/run.sh
