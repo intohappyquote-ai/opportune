@@ -84,6 +84,10 @@ jobs:
           mkdir -p tests/beta-invite-lab
           git show 57cb01a56cc2b9dfd04ef00214005320c04404f0:tests/beta-invite-lab/invite_test.py > tests/beta-invite-lab/invite_test.py
           python3 tests/beta-invite-lab/invite_test.py
+          git fetch --no-tags --depth=1 origin cfdfff149a21af5bc33d4960c3c99473c44ae6d2
+          git show cfdfff149a21af5bc33d4960c3c99473c44ae6d2:tests/beta-invite-lab/fixture_identity_contract_test.py > tests/beta-invite-lab/fixture_identity_contract_test.py
+          test "$(git hash-object tests/beta-invite-lab/fixture_identity_contract_test.py)" = "af95b4754a9c1c46bd51b27e80d95a82bf8b7f4a"
+          python3 tests/beta-invite-lab/fixture_identity_contract_test.py
       - name: Install test dependencies
         run: |
           npm install --no-save --no-package-lock playwright
