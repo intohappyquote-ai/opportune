@@ -1,0 +1,29 @@
+name: Synthetic signup integration
+on:
+  pull_request:
+    paths:
+      - 'tests/signup-integration-lab/**'
+      - '.github/workflows/test-signup-integration-lab.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/checkout@v6
+        with:
+          ref: ab8d242619c23f9123f4c2eac27ab35250c686a2
+          path: _fixture_age
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: 6db654e9cde0a9212473928d9f8c4f6a2cb6666e
+          path: _fixture_consent
+          persist-credentials: false
+      - name: Run pinned fixture integration
+        env:
+          AGE_LAB: ${{ github.workspace }}/_fixture_age
+          CONSENT_LAB: ${{ github.workspace }}/_fixture_consent
+        run: python3 tests/signup-integration-lab/integration_test.py
