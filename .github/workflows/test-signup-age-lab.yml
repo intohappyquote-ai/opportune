@@ -1,0 +1,15 @@
+name: Synthetic signup age gate
+on:
+  pull_request:
+    paths:
+      - 'tests/signup-age-lab/**'
+      - '.github/workflows/test-signup-age-lab.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - run: python3 tests/signup-age-lab/age_gate_test.py
