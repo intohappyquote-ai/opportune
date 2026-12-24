@@ -1,0 +1,18 @@
+# Synthetic pgAudit experiment
+
+Runs only in disposable PostgreSQL 17 on a GitHub-hosted runner. No production credentials, Supabase connections, customer data, exposed ports or stored artifacts. Docker network is disabled for the database. The image build downloads public packages; the repository is public, and only synthetic values are printed.
+
+The test checks SQL command capture (SELECT, UPDATE, COPY, DELETE), rollback logging, suppression of fixture field values, the gap across sessions when logging is only session-scoped, and database-role attribution. Row counts are enabled but not a replacement for identifying the affected individuals. Logging a statement does not prove it committed. Test uses upstream PostgreSQL, not managed Supabase or its actual dashboard role settings. No claims regarding admin identity, all access paths, durable retention, failure handling, legal compliance or production readiness. Follow-up: separate application audit event schema and transactional access gate, synthetic tests for privileges and fail-closed behavior; independently verify managed dashboard/SQL/backup access and retention.
+
+Run: `bash tests/audit-lab/run.sh` on a Linux environment with Docker, Python 3 and network access for public package retrieval. Do not run this against production. GitHub public hosted runner usage is the selected test environment, not a paid Supabase upgrade.
+
+## Administrative event prototype (synthetic only)
+The separate SQL prototype creates a private fixture schema, dedicated synthetic DB identities, reviewer-only events access and one transactional member operation. It checks that member and admin roles cannot directly read/modify event records, records subject/operation/outcome and actual connection address, does not duplicate member values, and rolls back a mutation when insertion of an audit event fails. The experiment deliberately demonstrates that a caller-managed transaction can read then roll back the record and that postgres bypasses the function. Therefore this is NOT a deployable production access gate. The actual trusted server transaction boundary, verified operator identity/source, independent append-only durable storage, privileged dashboard coverage, retention and restoration remain release blockers. Failed/rolled-back attempts require independent recording; bulk exports are not implemented. No application integration or migration. Only run via disposable test workflow.
+
+## Trusted boundary experiment (synthetic only)
+Python boundary invokes an allowlisted operation in the isolated PostgreSQL lab and commits a start event to a separate local SQLite file before access. It records outcome separately; a failure to start prevents access, a failure after database commit withholds results and requires reconciliation (never automatic retry). Tests exercise actual fixture DB reads and writes, simulated disconnect, pending records on reopen, and ordinary append-only trigger enforcement. The context is injected by the lab, not real human authentication; the file is on the same runner and the owner can alter/delete it. No independent trust domain, encryption, retention, backups, real client IP attribution, idempotency or production integration. This is not a production audit system; do not install it on Supabase. No real data or production secrets.
+
+## Exit review
+See [production readiness review](production-readiness-review.md) for the 41 PASS groups and unresolved operational/approval gates. No new service or production implementation is authorized by the test results.
+
+See [production access inventory and integration matrix](production-access-inventory.md) for the source-based review and 12 planned integration checks. These checks are not completed production tests.
