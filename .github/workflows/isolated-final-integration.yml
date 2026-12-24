@@ -1,0 +1,94 @@
+name: Isolated final integration
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-final-integration.yml']
+permissions:
+  contents: read
+jobs:
+  isolated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 6d723351cffbe5ec9ca9861ae2248785cb6e9682
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Assemble pinned files without importing workflows
+        shell: bash
+        run: |
+          set -euo pipefail
+          git archive HEAD lite | tar -x -C "$(mkdir -p release-snapshot && realpath release-snapshot)"
+          while read -r commit path blob; do
+            git fetch --no-tags --depth=1 origin "$commit"
+            mkdir -p "$(dirname "$path")"
+            git show "$commit:$path" > "$path"
+            test "$(git hash-object "$path")" = "$blob"
+          done <<'MANIFEST'
+          16678f323828c3f08d8a517320a89c8c7f5a9c64 tests/test_package_static_site.py 26bdb59a86f9f43d73ff5bb1b301b6578cbd0a21
+          6b726aee132ac3f7bc4fa4cc2a81f9575155e1e8 tests/interest-recommendations.test.mjs c99896ba89229af3c80c4578732a87fdd6ac8d85
+          6b726aee132ac3f7bc4fa4cc2a81f9575155e1e8 web/interest-recommendations.mjs 060d45f7885ab16ef76a7f6286b0088ace69fcf9
+          65b3505121e08372a6e76bc5501f649555571cf2 tests/homepage-search.test.mjs 35739cb18b15c21912eb62222782dfa3fec6d769
+          65b3505121e08372a6e76bc5501f649555571cf2 tests/unified-search.test.mjs 55b03832d6ead5a7672d95b12c770ff18bb4f1aa
+          65b3505121e08372a6e76bc5501f649555571cf2 web/unified-search.mjs 671669ef760cfe0cf423d04e52326fc09f40fbb4
+          1faf6f32da12762987405c7d3e500df4b96de612 scripts/find-duplicates.py ffb53df9d0343d7e6b22a4dfaf915cc7f1eb41f8
+          1faf6f32da12762987405c7d3e500df4b96de612 scripts/group-opportunities.py c7ce17d1ecd1739016f70114799c1499a6b1b4b9
+          1faf6f32da12762987405c7d3e500df4b96de612 tests/test_duplicate_review.py fd2951c3652b24f9a6918564b17d14846bc62b3b
+          7216df0a39e0eefe81e4e78fb9bc8dea5c280a73 scripts/build-kstartup-feed.py a2d25c6fba42ec29c777e7ed9a70e2bbc6e26555
+          7216df0a39e0eefe81e4e78fb9bc8dea5c280a73 scripts/publication-policy.py c14a8bf41b91c4ab9e79734b07fa2ba3e8eb4516
+          7216df0a39e0eefe81e4e78fb9bc8dea5c280a73 tests/test_publication_policy.py db00a6796bc3d70b4aaec225c574867eb90e4dd6
+          1cecb0edcb46626e43ccfa1f7b7c8194712e4586 tests/release-smoke.test.mjs c2f42c6cee253f2be825f45404acae8a515c0bf2
+          f1ac249957243d3338e3038a9f61b15b319f0f0c tests/signup-integration-lab/README.md ed52a3693082c8ac1377f8de1742c113c6f53190
+          f1ac249957243d3338e3038a9f61b15b319f0f0c tests/signup-integration-lab/integration_test.py d886602c0d910a2be33c9a15175dc9d0885c9bb6
+          6db654e9cde0a9212473928d9f8c4f6a2cb6666e tests/consent-lab/README.md 1d94d9caa4c6bcae930b9f8f500ca104804ea37e
+          6db654e9cde0a9212473928d9f8c4f6a2cb6666e tests/consent-lab/consent_test.py fac5058baeff997f0f91197c1f76a842f3f5d7ec
+          6db654e9cde0a9212473928d9f8c4f6a2cb6666e tests/consent-lab/history_test.py c1199cfb7bdce8fe9c490f81d6b57cfc2dae0e64
+          6db654e9cde0a9212473928d9f8c4f6a2cb6666e tests/consent-lab/replay_test.py 586af2055e3a1513b13df2145f3e57ae096f2c89
+          ab8d242619c23f9123f4c2eac27ab35250c686a2 tests/signup-age-lab/README.md c9ac8892636268c8d0b23534d75b2fc8fa4ee9e4
+          ab8d242619c23f9123f4c2eac27ab35250c686a2 tests/signup-age-lab/age_gate_test.py d095941d51d044bec82765ff8be4437fb9e65262
+          366ccd3266c1b913f0738026bcd2c9dcb34c10aa tests/privacy-rights-lab/README.md ee568a53129b4c299b231cc133eca82bc8b5f668
+          366ccd3266c1b913f0738026bcd2c9dcb34c10aa tests/privacy-rights-lab/workflow_test.py 09e8f699abc57fc050c0dacd5fdb15dd25314cf7
+          1177be23a17613c3b6d73b0b14f6da6bee1bfa37 tests/audit-lab/README.md f070c69144a2ab03cb281da403e2f96dc812ee6b
+          1177be23a17613c3b6d73b0b14f6da6bee1bfa37 tests/audit-lab/admin-prototype-test.sh c72f7c251c33d43a638eaf0bf2dee6df264afe94
+          1177be23a17613c3b6d73b0b14f6da6bee1bfa37 tests/audit-lab/admin-prototype.sql ca3c9ed689a7f982060e66b607cf0b96270cdcae
+          1177be23a17613c3b6d73b0b14f6da6bee1bfa37 tests/audit-lab/archive-encryption-test.py f0b1832cc2acae4e7e526e4c4448b53bf60bc6f2
+          1177be23a17613c3b6d73b0b14f6da6bee1bfa37 tests/audit-lab/archive-integrity-test.py 18fa899ac317a5d982b8b6250abc63f6abf321dc
+          1177be23a17613c3b6d73b0b14f6da6bee1bfa37 tests/audit-lab/production-access-inventory.md e33eeb4bc14a0477ec66e8eb0a92928868052cef
+          1177be23a17613c3b6d73b0b14f6da6bee1bfa37 tests/audit-lab/production-readiness-review.md f83ea9cf3c05c722baa45a73fd5a29e1f1ca6eb7
+          1177be23a17613c3b6d73b0b14f6da6bee1bfa37 tests/audit-lab/restore-quarantine-test.py ba40a39badc8f399e241f5cc17c67cd94cd5b45f
+          1177be23a17613c3b6d73b0b14f6da6bee1bfa37 tests/audit-lab/retention-review-test.py 35d9d061ae730636b86a34fb1c94838170d8bead
+          1177be23a17613c3b6d73b0b14f6da6bee1bfa37 tests/audit-lab/run.sh 2d982d17de1e2d0794c33ff85d4e876bd75e06ff
+          1177be23a17613c3b6d73b0b14f6da6bee1bfa37 tests/audit-lab/server-boundary-test.py e22fde5c6e57515a271a8964d02e82557e6195a2
+          1177be23a17613c3b6d73b0b14f6da6bee1bfa37 tests/audit-lab/server_boundary.py a8b490181e145001fd46528752f76348b90e6dd6
+          db66f2d2285e7267929aeeac5107b771cb609582 docs/admin-access-audit-design-ko.md 5f677ce8e23c41fc1d04e215b2fe5af0d4cd6b7b
+          db66f2d2285e7267929aeeac5107b771cb609582 docs/age-verification-options-ko.md 9bbf6ac1174a0b4b0b7c7ce511abf6cbd24fff9b
+          db66f2d2285e7267929aeeac5107b771cb609582 docs/international-transfer-notice-draft-ko.md fb6449fac1fd538002680eeeca1a26df0850f4cb
+          db66f2d2285e7267929aeeac5107b771cb609582 docs/legal-release-checklist.md 5dc58d0c3cfbb3c4dc794924344920c7d5af1f44
+          db66f2d2285e7267929aeeac5107b771cb609582 docs/privacy-policy-release-draft-ko.md 4c49d859c11dae5c7b5e25ea217d11c1b59f0026
+          db66f2d2285e7267929aeeac5107b771cb609582 docs/privacy-rights-procedure-draft-ko.md f92a13f4a7d89addf67d6a4e19300790b46635f2
+          db66f2d2285e7267929aeeac5107b771cb609582 docs/production-integration-gates-ko.md 032cc912d0802cc3fc78307b9ee62a90850f5d27
+          db66f2d2285e7267929aeeac5107b771cb609582 docs/provider-privacy-review.md a69fc71b46f836b76650a6875fed726de260dec6
+          db66f2d2285e7267929aeeac5107b771cb609582 docs/retention-deletion-policy-draft-ko.md f19dcb83afb241c3b0ed8e51932230a48d06af08
+          db66f2d2285e7267929aeeac5107b771cb609582 docs/terms-of-service-draft-ko.md 4c93b7f2eb1e8af8e907fa799d5721d3646a0dfc
+          db66f2d2285e7267929aeeac5107b771cb609582 tests/legal-preview/README.md ac0d900097cab91b66d935d15d5c044cd45e8aa3
+          db66f2d2285e7267929aeeac5107b771cb609582 tests/legal-preview/preview_test.py f0d4bb84cf210936886c2ecce6c846ae3742c94e
+          db66f2d2285e7267929aeeac5107b771cb609582 tests/legal-preview/render_preview.py 91105903cd819c5b179367ab97d6d7a541c9d33d
+          MANIFEST
+      - name: Install test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-cryptography
+      - name: Run isolated browser tests
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/opportune-ci.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8765/index.html >/dev/null && break; sleep 1; done
+          node tests/release-smoke.test.mjs
+      - name: Run synthetic database audit
+        run: bash tests/audit-lab/run.sh
