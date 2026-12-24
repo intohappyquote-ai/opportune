@@ -32,6 +32,7 @@ on:
       - 'tests/account.test.mjs'
       - 'index.html'
       - 'tests/homepage-search.test.mjs'
+      - 'tests/release-smoke.test.mjs'
       - 'web/unified-search.mjs'
       - 'tests/unified-search.test.mjs'
       - '.github/workflows/test-unified-search.yml'
@@ -58,6 +59,7 @@ on:
       - 'tests/account.test.mjs'
       - 'index.html'
       - 'tests/homepage-search.test.mjs'
+      - 'tests/release-smoke.test.mjs'
       - 'web/unified-search.mjs'
       - 'tests/unified-search.test.mjs'
       - '.github/workflows/test-unified-search.yml'
@@ -98,3 +100,9 @@ jobs:
             sleep 1
           done
           node tests/homepage-search.test.mjs
+          # Test the checked-out public snapshot, without a live service or credentials.
+          test -s lite/index.json
+          test -s lite/conditions-lite.json
+          mkdir -p release-snapshot
+          ln -s "$PWD/lite" release-snapshot/lite
+          node tests/release-smoke.test.mjs
