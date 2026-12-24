@@ -70,6 +70,9 @@ def public_record(row, registry):
     if policy.get('status') != 'approved_metadata' or src.get('reuseStatus') != 'verified':
         return None
     # Unknown source or unimplemented projection is never publishable.
-    if src['key'] == 'kstartup' and policy.get('catalogUrl') == KSTARTUP_CATALOG:
+    # A projection must not silently replace missing or conflicting source evidence.
+    if (src['key'] == 'kstartup'
+            and policy.get('catalogUrl') == KSTARTUP_CATALOG
+            and src.get('licenseUrl') == KSTARTUP_CATALOG):
         return project_kstartup(row)
     return None
