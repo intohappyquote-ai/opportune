@@ -1,0 +1,25 @@
+name: Offline duplicate review checks
+on:
+  pull_request:
+    paths:
+      - 'scripts/find-duplicates.py'
+      - 'scripts/group-opportunities.py'
+      - 'tests/test_duplicate_review.py'
+      - '.github/workflows/test-duplicate-review.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Validate synthetic candidate discovery and reviewed grouping
+        run: python tests/test_duplicate_review.py -v
+      - name: Confirm validation also runs with assertions disabled
+        run: python -O tests/test_duplicate_review.py
