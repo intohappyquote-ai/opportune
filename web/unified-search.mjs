@@ -7,19 +7,57 @@ function dateKey(v){if(typeof v!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v))retur
 
 function deadlineStatus(application,today){if(!dateKey(today))throw new Error("today must be a valid YYYY-MM-DD date");const a=application??{};if(a.status==="always"||a.status==="not_required")return a.status;if(a.status!=="dated")return "unknown";const start=dateKey(a.start),end=dateKey(a.end);if((a.start&&!start)||(a.end&&!end)||(start&&end&&start>end))return "unknown";if(end&&today>end)return "closed";if(start&&today<start)return "upcoming";return start&&end?"open":"unknown"}
 
-function prepareIndex(doc){if(doc.schemaVersion!==1||doc.taxonomyVersion!==2||!Array.isArray(doc.data)||doc.totalCount!==doc.data.length)throw new Error("Invalid search index");const seen=new Set();return doc.data.map(row=>{if(typeof row.id!=="string"||!row.id||seen.has(row.id)||typeof row.title!=="string"||!row.title.trim())throw new Error("Invalid or duplicate record");seen.add(row.id);const fields=[[row.title,12],[row.summary,6],[row.provider?.name,5],[(row.categories??[]).join(" "),4],[row.eligibility?.text,3],[(row.searchTerms??[]).join(" "),2]].map(([v,w])=>[norm(v),w]);return {row,fields}})}
+function prepareIndex(doc){if(doc.schemaVersion!==1||doc.taxonomyVersion!==2||!Array.isArray(doc.data)||doc.totalCount!==doc.data.length)throw new Error("Invalid search index");const seen=new Set();return doc.data.map(row=>{if(typeof row.id!=="string"||!row.id||seen.has(row.id)||typeof row.title!=="string"||!row.title.trim())throw new Error("Invalid or duplicate record");seen.add(row.id);const fields=[[row.title,12],[row.summary,6],[row.provider?.name,5],...(row.categories??[]).map(v=>[v,4]),[row.eligibility?.text,3],...(row.searchTerms??[]).map(v=>[v,2])].map(([v,w])=>[norm(v),w]);return {row,fields}})}
 
-// Limited Korean query cleanup, not general natural-language understanding.
+// Limited, dictionary-based Korean query cleanup, not general language
+// understanding. Unknown words (including possible constraints/negation) stay.
+const aliasVocabulary = groups.flat().sort((a,b)=>b.length-a.length);
+const compoundVocabulary = [...new Set([...aliasVocabulary,
+  "청년","지원금","지원","공고","사업","모집","신청","교육","대상"
+])].sort((a,b)=>b.length-a.length);
+const knownTerms = new Set(compoundVocabulary);
+const fillers = new Set(["신청하고","싶어","싶어요","찾아줘","찾아주세요","알려줘","알려주세요","있나요","있을까",
+  "신청하고싶어","신청하고싶어요","추천해줘","추천해주세요","찾고싶어","찾고싶어요"]);
+const caseParticles = ["을","를","은","는","이","가","도"];
+
+function splitKnown(word) {
+  if (knownTerms.has(word)) return [word];
+  // Use only complete dictionary segmentation; no partial word removal.
+  if (word.length > 80) return null;
+  const parts=[];
+  let rest=word;
+  while (rest) {
+    const part=compoundVocabulary.find(v=>rest.startsWith(v));
+    if (!part) return null;
+    parts.push(part);
+    rest=rest.slice(part.length);
+  }
+  return parts.length>1?parts:null;
+}
+
+function splitAliasSuffix(word) {
+  // Preserve existing region/compound behavior: never drop the unknown prefix.
+  const suffix=aliasVocabulary.find(v=>word.endsWith(v)&&word.length-v.length>=2);
+  return suffix?[word.slice(0,-suffix.length),suffix]:null;
+}
+
+function splitQueryWord(word) {
+  if (knownTerms.has(word)) return [word];
+  for (const particle of caseParticles) {
+    if (!word.endsWith(particle) || word.length<=particle.length) continue;
+    const stem=word.slice(0,-particle.length);
+    // Strip a grammatical particle only if the stem has dictionary evidence.
+    const parts=splitKnown(stem)??splitAliasSuffix(stem);
+    if (parts) return parts;
+  }
+  return splitKnown(word)??splitAliasSuffix(word)??[word];
+}
+
 function queryTerms(query) {
   const words = String(query).trim().split(/\s+/).map(norm).filter(Boolean);
-  const fillers = new Set(["신청하고","싶어","싶어요","찾아줘","찾아주세요","알려줘","알려주세요","있나요","있을까"]);
   const cleaned = words.filter(w => !fillers.has(w));
-  const vocabulary = groups.flat().sort((a,b)=>b.length-a.length);
-  return [...new Set((cleaned.length ? cleaned : words).flatMap(w => {
-    if (vocabulary.includes(w)) return [w];
-    const suffix = vocabulary.find(v => w.endsWith(v) && w.length-v.length>=2);
-    return suffix ? [w.slice(0,-suffix.length),suffix] : [w];
-  }))];
+  // A request consisting only of fillers must not become a browse-all query.
+  return [...new Set((cleaned.length ? cleaned : words).flatMap(splitQueryWord))];
 }
 
 // Shared with the existing GOV24 page; keep the region and profile filters there.
@@ -32,7 +70,7 @@ function scoreFields(fields, terms) {
   for (const {w,alt} of terms) {
     let best=0,matchType="";
     for (const [field,weight] of fields) {
-      if (field.includes(w)&&weight*2>best) {best=weight*2;matchType="direct";}
+      if (field.includes(w)&&(weight*2>best||(weight*2===best&&matchType==="related"))) {best=weight*2;matchType="direct";}
       else if (alt.some(a=>field.includes(a))&&weight>best) {best=weight;matchType="related";}
     }
     if (!best) return {score:-1,matchedTerms};

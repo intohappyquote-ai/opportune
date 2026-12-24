@@ -40,6 +40,17 @@ try {
   await page.locator('#q').fill('청년 장학금 신청하고 싶어');
   await page.waitForFunction(()=>document.querySelector('#results h2')?.textContent==='청년 장학금');
   assert.equal(await page.locator('#results article').count(),1);
+  // Exercise the shared parser in the actual mobile page, alternating
+  // expected results so a previous debounced result cannot satisfy the wait.
+  await page.locator('#q').fill('경주월세를');
+  await page.waitForFunction(()=>document.querySelector('#results h2')?.textContent==='청년 임차료 지원');
+  assert.equal(await page.locator('#results article').count(),1);
+  await page.locator('#q').fill('청년 월세 말고 장학금');
+  await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('0건'));
+  assert.equal(await page.locator('#results article').count(),0);
+  await page.locator('#q').fill('청년 장학금을 추천해줘');
+  await page.waitForFunction(()=>document.querySelector('#results h2')?.textContent==='청년 장학금');
+  assert.equal(await page.locator('#results article').count(),1);
   await page.locator('#q').fill('!!!');
   await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('0건'));
   assert.equal(await page.locator('#results article').count(),0);
