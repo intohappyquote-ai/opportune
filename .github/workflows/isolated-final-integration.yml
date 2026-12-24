@@ -96,6 +96,10 @@ jobs:
           git show ace8bdb0f1336e2ff7e16ab5777215246c7d2210:tests/beta-invite-lab/hook_contract_test.py > tests/beta-invite-lab/hook_contract_test.py
           test "$(git hash-object tests/beta-invite-lab/hook_contract_test.py)" = "7bf17f472d698b050e884b8d2ad0fa96e6b2af94"
           python3 tests/beta-invite-lab/hook_contract_test.py
+          git fetch --no-tags --depth=1 origin 98030c33d9998fe84679d3a141a843d832fd52c9
+          git show 98030c33d9998fe84679d3a141a843d832fd52c9:tests/beta-invite-lab/supabase_shape_test.py > tests/beta-invite-lab/supabase_shape_test.py
+          test "$(git hash-object tests/beta-invite-lab/supabase_shape_test.py)" = "dbe7ab42d77c8198a7f9646d87378f744ae762b2"
+          python3 tests/beta-invite-lab/supabase_shape_test.py
       - name: Install test dependencies
         run: |
           npm install --no-save --no-package-lock playwright
