@@ -78,6 +78,12 @@ jobs:
           db66f2d2285e7267929aeeac5107b771cb609582 tests/legal-preview/preview_test.py f0d4bb84cf210936886c2ecce6c846ae3742c94e
           db66f2d2285e7267929aeeac5107b771cb609582 tests/legal-preview/render_preview.py 91105903cd819c5b179367ab97d6d7a541c9d33d
           MANIFEST
+      - name: Run isolated invitation lifecycle
+        run: |
+          git fetch --no-tags --depth=1 origin 57cb01a56cc2b9dfd04ef00214005320c04404f0
+          mkdir -p tests/beta-invite-lab
+          git show 57cb01a56cc2b9dfd04ef00214005320c04404f0:tests/beta-invite-lab/invite_test.py > tests/beta-invite-lab/invite_test.py
+          python3 tests/beta-invite-lab/invite_test.py
       - name: Install test dependencies
         run: |
           npm install --no-save --no-package-lock playwright
