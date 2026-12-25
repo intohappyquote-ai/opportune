@@ -23,3 +23,8 @@
 - 앱 게시 버튼 비활성화, 브랜딩 페이지 구성 완료 필요 안내 확인. Google Cloud 무료 체험 배너는 OAuth 게시 요건과 구분하며 유료 계정 전환하지 않는다.
 - 이전 Supabase 신규 가입 허용 ON과 함께 보면 현재 Google OAuth 테스트 제한이 유지됨. 단 실제 Supabase OAuth client binding 및 다른 인증 경로는 미검증. 일반 공개 가입 가능 여부를 직접 테스트하지 않았다.
 - 다음 확인은 Branding 페이지의 앱 이름/지원 이메일/홈페이지/개인정보처리방침/서비스 약관 URL/승인된 도메인 구성 상태. 비밀 값 및 테스트 사용자 이메일 저장 금지. 정식 문서와 도메인 소유권 확인 전 URL 임의 등록이나 앱 게시 금지. 화면 원본 미저장, 운영 설정 변경 없음.
+
+## Google OAuth Branding 화면 확인 (2026-12-25)
+- 운영자 제공 화면: 앱 이름 OPPORTUNE, 지원 이메일 설정됨(기존 운영 전용 문의 메일과 다름), 로고 입력 없음, 홈페이지/개인정보처리방침/서비스 약관 입력란 비어 있음. 테스트 상태. 승인된 도메인 및 개발자 연락처 영역은 화면 아래에 있어 아직 확인하지 않음.
+- Google 공식 정책 https://developers.google.com/identity/protocols/oauth2/policies 및 https://support.google.com/cloud/answer/13807376 : 실제 공개 홈페이지, 개인정보처리방침 및 약관 링크와 검증 가능한 도메인 필요. https://support.google.com/cloud/answer/13464321 : 브랜드 인증 시 Search Console 소유권 검증. https://developers.google.com/identity/verification/authentication-policy-compliance : 공유 도메인 공급자 사용 시 자체 도메인 구성 권장. 현재 workers.dev 서브도메인 및 Supabase callback 도메인에 대한 승인 가능성은 미검증. 유료 도메인 구입/유료 Supabase custom domain 도입을 결정하지 않음.
+- 실제 정책 페이지를 먼저 확정하고 공개해야 하며, 존재하지 않는 URL/미승인 초안을 등록하지 않는다. 지원 이메일 변경은 선택 목록 및 권한 확인 필요. 운영 설정/게시 변경 없음. 다음 읽기 전용 확인: 브랜딩 화면 하단 승인된 도메인 목록 및 개발자 연락처 설정 여부(주소 가림).
