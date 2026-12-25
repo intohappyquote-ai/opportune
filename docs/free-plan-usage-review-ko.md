@@ -16,3 +16,8 @@
 - 화면 표시 집계: DB 0.027/0.5 GB(5%), Log Query 2.516/100 GB(3%), Log Ingestion 0.001/1 GB(<1%), Egress 0.001/5 GB(<1%), MAU 3/50000, Edge Function 20/500000, Cached Egress 0/5 GB, Third-Party MAU 0/50000, Storage 0/1 GB, Realtime peak 0/200, Realtime messages 0/2000000. SSO 및 Image Transformations는 플랜에서 미제공.
 - 표시값 기준 모든 확인 항목은 제안 경고 기준 70% 미만. DB는 All projects 화면 표시값이며 프로젝트별 정확한 측정 및 단위 확인은 별도. Cloudflare Workers 실제 사용량 미확인. 전체 자동 평가의 확장 보류 조건은 유지. MAU 3은 등록 회원 총수가 아님. 실제 신규 사용자당 부하와 장래 수용 규모는 추정하지 않음.
 - 화면 원본, 계정 식별 정보, 토큰은 저장소에 저장하지 않았다. 운영 설정 및 요금제 변경 없음. 다음: Cloudflare Workers & Pages의 OPPORTUNE 배포 사용량 및 계정 단위 Workers 실행 요청 확인.
+
+## Cloudflare 운영자 제공 Overview 화면 확인 (2026-12-25)
+- OPPORTUNE Production 배포 화면에서 static-assets-only Worker이며 해당 요청은 무료로 처리되어 Metrics 미제공이라는 안내 확인. 최신 표시 배포 b38944e8 Ready, main, 데이터 업데이트. Domains 1, 연결 Workers 0, Queues 0, Bindings 0. Workers Logs/Traces Disabled.
+- 이 화면은 해당 Worker의 정적 호스팅 구조를 확인하는 증거이며 계정 전체 Workers 실행 요청량 또는 현재 플랜의 모든 사용량을 확인한 것은 아니다. 실행 요청량을 0으로 대체하지 않는다. 계정 단위 사용량과 Workers plans 상태는 별도 확인 필요.
+- Supabase 집계 및 Cloudflare 정적 배포 기준 현재 유료 전환 필요 증거 없음. 일반 공개 가입 승인과 장래 부하 수용 규모 판단은 별도. 운영 환경, 요금제 및 배포 변경 없음. 원본 스크린샷 미저장.
