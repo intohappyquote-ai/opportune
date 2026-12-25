@@ -157,7 +157,8 @@ DO $ BEGIN
   RAISE EXCEPTION 'fresh account bypassed policy for profile';
  EXCEPTION WHEN insufficient_privilege THEN NULL; END;
  IF NOT public.fixture_accept_policy('fixture-v1',repeat('a',64),repeat('b',64),true,true)
- OR NOT public.fixture_policy_current() THEN RAISE EXCEPTION 'fresh consent failed'; END IF;
+ THEN RAISE EXCEPTION 'fresh consent failed'; END IF;
+ IF NOT public.fixture_policy_current() THEN RAISE EXCEPTION 'fresh receipt not visible'; END IF;
 END $;
 INSERT INTO public.saved_opportunities(opportunity_id) VALUES('fresh-only');
 INSERT INTO public.account_interests(interests) VALUES(ARRAY['housing']);
