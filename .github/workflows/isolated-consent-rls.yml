@@ -1,0 +1,23 @@
+name: Isolated consent RLS
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-consent-rls.yml']
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 0992200c9b617aba20abf50a343585806f15a6da
+          persist-credentials: false
+      - name: Verify pinned files and run disposable PostgreSQL
+        run: |
+          test "$(git hash-object tests/open-signup-lab/consent-rls-test.sh)" = "cc855baff9d8dc6efc08ba67f05b88d2689d36d1"
+          test "$(git hash-object supabase/migrations/202612210001_saved_opportunities.sql)" = "6d07a3fb99b5f8376a08ed0b50816b5fc6f11b87"
+          test "$(git hash-object supabase/migrations/202612220001_account_interests.sql)" = "457343dc15dd388e17968587a8bc80b1832b51e6"
+          test "$(git hash-object supabase/migrations/202612220003_account_profile.sql)" = "4f843e07f7f51ad2ac10d25a08018c8d48e003ab"
+          bash tests/open-signup-lab/consent-rls-test.sh
