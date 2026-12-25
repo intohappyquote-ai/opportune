@@ -108,6 +108,36 @@ DO $$ BEGIN
  EXCEPTION WHEN insufficient_privilege OR foreign_key_violation THEN NULL; END;
 END $$;
 RESET ROLE;
+-- Deleted identity cannot mutate surviving account, even with known record IDs.
+SET ROLE authenticated;
+SET fixture.uid='11111111-1111-4111-8111-111111111111';
+DO $ DECLARE affected integer; BEGIN
+ DELETE FROM public.saved_opportunities WHERE user_id='22222222-2222-4222-8222-222222222222';
+ GET DIAGNOSTICS affected = ROW_COUNT;
+ IF affected<>0 THEN RAISE EXCEPTION 'stale subject deleted surviving saved data'; END IF;
+ UPDATE public.account_interests SET interests=ARRAY['housing'] WHERE user_id='22222222-2222-4222-8222-222222222222';
+ GET DIAGNOSTICS affected = ROW_COUNT;
+ IF affected<>0 THEN RAISE EXCEPTION 'stale subject changed surviving profile'; END IF;
+ DELETE FROM public.account_interests WHERE user_id='22222222-2222-4222-8222-222222222222';
+ GET DIAGNOSTICS affected = ROW_COUNT;
+ IF affected<>0 THEN RAISE EXCEPTION 'stale subject deleted surviving profile'; END IF;
+END $;
+-- Surviving member retains consent, original data, and full normal write access.
+SET fixture.uid='22222222-2222-4222-8222-222222222222';
+DO $ BEGIN
+ IF NOT public.fixture_policy_current()
+ OR NOT EXISTS(SELECT 1 FROM public.saved_opportunities WHERE opportunity_id='fixture-b')
+ OR NOT EXISTS(SELECT 1 FROM public.account_interests WHERE interests=ARRAY['education'])
+ THEN RAISE EXCEPTION 'surviving account original data or consent lost'; END IF;
+END $;
+INSERT INTO public.saved_opportunities(opportunity_id) VALUES('fixture-b-next');
+UPDATE public.account_interests SET interests=ARRAY['academic'];
+DO $ BEGIN
+ IF (SELECT count(*) FROM public.saved_opportunities)<>2
+ OR NOT EXISTS(SELECT 1 FROM public.account_interests WHERE interests=ARRAY['academic'])
+ THEN RAISE EXCEPTION 'surviving account unable to continue normal writes'; END IF;
+END $;
+RESET ROLE;
 -- New account with a different UUID must not inherit the deleted account's receipt.
 INSERT INTO auth.users VALUES('33333333-3333-4333-8333-333333333333');
 SET ROLE authenticated;
@@ -116,7 +146,28 @@ DO $$ BEGIN
  IF public.fixture_policy_current() OR EXISTS(SELECT 1 FROM public.saved_opportunities)
  OR EXISTS(SELECT 1 FROM public.account_interests) THEN RAISE EXCEPTION 're-registration inherited data'; END IF;
 END $$;
+-- Fresh UUID must explicitly accept the current policy before creating data.
+DO $ BEGIN
+ BEGIN
+  INSERT INTO public.saved_opportunities(opportunity_id) VALUES('new-before-consent');
+  RAISE EXCEPTION 'fresh account bypassed policy for saved data';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ BEGIN
+  INSERT INTO public.account_interests(interests) VALUES(ARRAY['housing']);
+  RAISE EXCEPTION 'fresh account bypassed policy for profile';
+ EXCEPTION WHEN insufficient_privilege THEN NULL; END;
+ IF NOT public.fixture_accept_policy('fixture-v1',repeat('a',64),repeat('b',64),true,true)
+ OR NOT public.fixture_policy_current() THEN RAISE EXCEPTION 'fresh consent failed'; END IF;
+END $;
+INSERT INTO public.saved_opportunities(opportunity_id) VALUES('fresh-only');
+INSERT INTO public.account_interests(interests) VALUES(ARRAY['housing']);
+DO $ BEGIN
+ IF (SELECT count(*) FROM public.saved_opportunities)<>1
+ OR NOT EXISTS(SELECT 1 FROM public.saved_opportunities WHERE opportunity_id='fresh-only')
+ OR NOT EXISTS(SELECT 1 FROM public.account_interests WHERE interests=ARRAY['housing'])
+ THEN RAISE EXCEPTION 'fresh account write or isolation failed'; END IF;
+END $;
 RESET ROLE;
 SQL
-echo 'PASS: session helper, rollback, synthetic hard delete cascade, unaffected account, stale subject write denial and fresh UUID isolation'
+echo 'PASS: session helper, rollback, synthetic hard delete cascade, unaffected account, stale subject write denial and fresh UUID isolation, surviving account writes and fresh consent gate'
 echo 'Not actual Auth API, JWT revocation, backups, logs, or approved receipt retention policy.'
