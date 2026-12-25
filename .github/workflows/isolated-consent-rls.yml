@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: fd2005a1e77525e3806d98b7830ff5875ddfd792
+          ref: 0b6110917ea133d55b7c768973056de6c81ef56b
           persist-credentials: false
       - name: Verify pinned files and run disposable PostgreSQL
         run: |
@@ -25,7 +25,7 @@ jobs:
           test "$(git hash-object tests/open-signup-lab/candidate-disable.sql)" = "c7464a8547c98e191c061ccb0bbcb0df93d39c2e"
           test "$(git hash-object tests/open-signup-lab/candidate-integration-test.sh)" = "d4d9115428b94c61a36ede5037c52a7a75623dca"
           bash tests/open-signup-lab/candidate-integration-test.sh
-          test "$(git hash-object tests/open-signup-lab/deletion-cascade-test.sh)" = "f15ac638100fe5a74bf6b78e87cf74ee4d32a907"
+          test "$(git hash-object tests/open-signup-lab/deletion-cascade-test.sh)" = "8f7ee2fa1eee4db31626da1234b1173e890ea305"
           git fetch --no-tags --depth=1 origin 2374d2cc6410f871e3192284ebe7aacd1a177e31
           git show 2374d2cc6410f871e3192284ebe7aacd1a177e31:supabase/migrations/202612220002_account_delete_session.sql > /tmp/opportune-delete-session-helper.sql
           test "$(git hash-object /tmp/opportune-delete-session-helper.sql)" = "da9501ec5fdf1fb660db70feb92b489df4a19441"
