@@ -107,3 +107,27 @@ if(benchFailures.length){
   console.error(JSON.stringify(benchFailures,null,2));
   throw Error("Korean benchmark failures: "+benchFailures.length);
 }
+
+
+ // Explicit comma-separated query terms, including full-width punctuation.
+ const commaCases=[
+   ["경주,월세,청년",["경주","월세","청년"],["gov24:h"]],
+   ["경주、월세、청년",["경주","월세","청년"],["gov24:h"]],
+   ["경주，월세，청년",["경주","월세","청년"],["gov24:h"]],
+   ["경주, 지원, 월세",["경주","지원","월세"],["gov24:h"]],
+   ["서울,월세,청년",["서울","월세","청년"],["gov24:s"]],
+   ["부산,월세,청년",["부산","월세","청년"],[]],
+   ["월세,말고,장학금",["월세","말고","장학금"],[]],
+   [",,,",[],[]],
+ ];
+ let commaPassed=0;
+ for(const [q,terms,ids] of commaCases){
+   check("comma terms: "+q,JSON.stringify(queryTerms(q))===JSON.stringify(terms)); commaPassed++;
+   check("comma index: "+q,JSON.stringify(search(benchIndex,{today,query:q}).items.map(x=>x.row.id).sort())===JSON.stringify(ids)); commaPassed++;
+   if(terms.length){check("comma legacy: "+q,JSON.stringify(legacyBench.filter(x=>scoreFields(x.fields,compileTerms(q)).score>=0).map(x=>x.id).sort())===JSON.stringify(ids)); commaPassed++;}
+ }
+ check("preserve numeric thousands separator",JSON.stringify(queryTerms("1,000"))===JSON.stringify(["1000"]));commaPassed++;
+ check("preserve full-width numeric separator",JSON.stringify(queryTerms("１，０００"))===JSON.stringify(["1000"]));commaPassed++;
+ check("mixed comma and number",JSON.stringify(queryTerms("청년,1,000,월세"))===JSON.stringify(["청년","1000","월세"]));commaPassed++;
+ check("legacy comma query across distinct fields",scoreFields(legacySearchFields({"서비스명":"청년 임차료 지원","소관기관명":"경주시"}),compileTerms("경주,월세,청년")).score>0);commaPassed++;
+ console.log("Comma boundary regression checks passed:",commaPassed);

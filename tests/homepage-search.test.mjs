@@ -10,6 +10,9 @@ const rows = [
 const browser=await chromium.launch({headless:true});
 try {
   const page=await browser.newPage({viewport:{width:390,height:844}});
+  // Prevent any live API or authentication calls during this synthetic browser test.
+  await page.route('**/*',r=>new URL(r.request().url()).origin==='http://127.0.0.1:8765'?r.continue():r.abort());
+  await page.route('**/web/auth-config.json',r=>r.fulfill({json:{enabled:false}}));
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/lite/index.json',r=>r.fulfill({status:404,body:'not found'}));
@@ -43,6 +46,12 @@ try {
   // Exercise the shared parser in the actual mobile page, alternating
   // expected results so a previous debounced result cannot satisfy the wait.
   await page.locator('#q').fill('경주월세를');
+  await page.waitForFunction(()=>document.querySelector('#results h2')?.textContent==='청년 임차료 지원');
+  assert.equal(await page.locator('#results article').count(),1);
+  await page.locator('#q').fill('서울,월세,청년');
+  await page.waitForFunction(()=>document.querySelector('#results h2')?.textContent==='청년 월세 지원');
+  assert.equal(await page.locator('#results article').count(),1);
+  await page.locator('#q').fill('경주，월세，청년');
   await page.waitForFunction(()=>document.querySelector('#results h2')?.textContent==='청년 임차료 지원');
   assert.equal(await page.locator('#results article').count(),1);
   await page.locator('#q').fill('청년 월세 말고 장학금');

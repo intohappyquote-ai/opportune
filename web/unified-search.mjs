@@ -54,7 +54,11 @@ function splitQueryWord(word) {
 }
 
 function queryTerms(query) {
-  const words = String(query).trim().split(/\s+/).map(norm).filter(Boolean);
+  // Commas separate search terms, except between ASCII digits (e.g. 1,000).
+  // NFKC also handles full-width commas and digits. Keep hyphens/slashes
+  // under the existing normalization rules; do not infer OR or negation.
+  const separated = String(query).normalize("NFKC").replace(/,(?![0-9])|(?<![0-9]),|、/gu," ");
+  const words = separated.trim().split(/\s+/).map(norm).filter(Boolean);
   const cleaned = words.filter(w => !fillers.has(w));
   // A request consisting only of fillers must not become a browse-all query.
   return [...new Set((cleaned.length ? cleaned : words).flatMap(splitQueryWord))];
