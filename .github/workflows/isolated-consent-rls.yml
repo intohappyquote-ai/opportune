@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 772b6b9f775adbb05c209de63703b2017310e98a
+          ref: fe0d3e31b49424b11188ec7d3b3d661ca5732d1e
           persist-credentials: false
       - name: Verify pinned files and run disposable PostgreSQL
         run: |
@@ -21,3 +21,7 @@ jobs:
           test "$(git hash-object supabase/migrations/202612220001_account_interests.sql)" = "457343dc15dd388e17968587a8bc80b1832b51e6"
           test "$(git hash-object supabase/migrations/202612220003_account_profile.sql)" = "4f843e07f7f51ad2ac10d25a08018c8d48e003ab"
           bash tests/open-signup-lab/consent-rls-test.sh
+          test "$(git hash-object tests/open-signup-lab/candidate-install.sql)" = "8190e3766a7c79d1ec7262bc5ef9ee6eba01b41c"
+          test "$(git hash-object tests/open-signup-lab/candidate-disable.sql)" = "c7464a8547c98e191c061ccb0bbcb0df93d39c2e"
+          test "$(git hash-object tests/open-signup-lab/candidate-integration-test.sh)" = "d4d9115428b94c61a36ede5037c52a7a75623dca"
+          bash tests/open-signup-lab/candidate-integration-test.sh
