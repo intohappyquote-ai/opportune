@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: fedba1b122ecf1f15713e00bcac0f054c58c2dc5
+          ref: 1c7fe456eed7c29e96fbc119f648fa4756804e5f
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -28,17 +28,23 @@ jobs:
           test "$(git hash-object tests/open-signup-lab/age-preview.test.mjs)" = "8a1547a5522f0f8dfced96e79d3d2bcf849d1664"
           node tests/open-signup-lab/age-entry.test.mjs
           test "$(git hash-object tests/open-signup-lab/signup-flow.mjs)" = "6bf2630fa83a29dee43543ce11e533530ae52b7c"
-          test "$(git hash-object tests/open-signup-lab/signup-preview.html)" = "5ca549585faf5959c1cc61f9132accba6f551eab"
+          test "$(git hash-object tests/open-signup-lab/signup-preview.html)" = "744226059add8ca59d63685b37d23a0d2a339384"
           test "$(git hash-object tests/open-signup-lab/signup-preview.test.mjs)" = "d58412656ed9584676b723fcc21a98e2a37915f5"
-          test "$(git hash-object tests/open-signup-lab/render-policy-pages.py)" = "d499f627d7888c5be3b7762b7b405d05e05433fc"
-          test "$(git hash-object tests/open-signup-lab/policy-pages.test.mjs)" = "a49eda6e3303df463b00da8e538f787f0c87d01c"
+          test "$(git hash-object tests/open-signup-lab/render-policy-pages.py)" = "a9f73ac19c797465f3a93b532d08c0ef9d6972b5"
+          test "$(git hash-object tests/open-signup-lab/policy-pages.test.mjs)" = "c8c010cbe3f8ab27d406b62e1ed4a8e74bff3471"
           git fetch --no-tags --depth=1 origin db66f2d2285e7267929aeeac5107b771cb609582
           source_dir=$(mktemp -d)
           mkdir -p "$source_dir/docs" "$source_dir/tests/legal-preview"
           for file in docs/privacy-policy-release-draft-ko.md docs/terms-of-service-draft-ko.md tests/legal-preview/render_preview.py; do
             git show db66f2d2285e7267929aeeac5107b771cb609582:"$file" > "$source_dir/$file"
           done
-          python3 tests/open-signup-lab/render-policy-pages.py --source "$source_dir"
+          git fetch --no-tags --depth=1 origin 76995d0f501c238bb8de10fb9949d84e1e7526bd
+          git show 76995d0f501c238bb8de10fb9949d84e1e7526bd:docs/privacy-policy-review-v2-ko.md > "$source_dir/docs/privacy-policy-review-v2-ko.md"
+          git fetch --no-tags --depth=1 origin 90031406415430b768bc5d0f7c7c05d4907a84ef
+          git show 90031406415430b768bc5d0f7c7c05d4907a84ef:docs/terms-of-service-review-v2-ko.md > "$source_dir/docs/terms-of-service-review-v2-ko.md"
+          python3 tests/open-signup-lab/render-policy-pages.py --source "$source_dir" --revision v1
+          mv tests/open-signup-lab/policy-pages-review "$source_dir/v1-pages"
+          python3 tests/open-signup-lab/render-policy-pages.py --source "$source_dir" --revision v2
           rm -rf "$source_dir"
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
