@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 30ff06cba3f8706030b67b963adb54ad8c28ca53
+          ref: 58072176a8a18ba245fc99fc055e009acb79d070
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -24,3 +24,8 @@ jobs:
           test "$(git hash-object tests/saved-sync.test.mjs)" = "bde44fc25316ddfcb54971d5c5201b60d50c0878"
           node tests/saved-sync.test.mjs
           node tests/open-signup-lab/saved-quota-client.test.mjs
+          test "$(git hash-object web/account.mjs)" = "6f9548d206ac00034d95ae6976f9c61d947c9f19"
+          test "$(git hash-object tests/open-signup-lab/auth-retry.test.mjs)" = "3b5542399212ced7d119f9d4b7eb8e148f34db50"
+          test "$(git hash-object tests/account.test.mjs)" = "41e203c6b2aa97ebee97dd168efdbc63f7b280b6"
+          node tests/account.test.mjs
+          node tests/open-signup-lab/auth-retry.test.mjs
