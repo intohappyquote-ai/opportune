@@ -90,7 +90,9 @@ DO $$ BEGIN
  OR public.fixture_accept_policy('fixture-v1',repeat('a',64),repeat('b',64),true,NULL)
  THEN RAISE EXCEPTION 'invalid acceptance'; END IF;
  IF NOT public.fixture_accept_policy('fixture-v1',repeat('a',64),repeat('b',64),true,true)
- OR NOT public.fixture_policy_current() THEN RAISE EXCEPTION 'valid acceptance failed'; END IF;
+ THEN RAISE EXCEPTION 'valid acceptance RPC failed'; END IF;
+ -- Separate SQL statements: STABLE reader uses its calling statement snapshot.
+ IF NOT public.fixture_policy_current() THEN RAISE EXCEPTION 'committed-in-transaction receipt not visible'; END IF;
 END $$;
 INSERT INTO public.saved_opportunities(opportunity_id) VALUES('saved');
 INSERT INTO public.account_interests(interests,age) VALUES(ARRAY['housing'],21);
