@@ -17,3 +17,9 @@
 - 운영자 제공 화면: Enable Captcha protection OFF, Prevent use of leaked passwords Disabled. Email/Phone provider는 앞선 화면에서 Disabled. Google OAuth 전체 경로가 CAPTCHA로 보호된다고 가정하지 않는다.
 - 공식 안내 https://supabase.com/docs/guides/auth/auth-captcha : hCaptcha/Cloudflare Turnstile 지원, 프런트엔드 및 captchaToken 연동 필요. https://developers.cloudflare.com/turnstile/plans/ : Free 지원. 실제 OAuth authorize/callback/PKCE 경로 적용 범위 미검증. 단순 UI 위젯으로 직접 Auth 요청을 차단할 수 있다고 주장하지 않는다.
 - 현재 설정 변경 없음. 별도 CAPTCHA 리소스 생성, 비밀 키 저장, 운영 보호 설정 활성화는 하지 않는다. 다음 우선 확인은 Google OAuth 게시 상태 및 무료 플랜 실제 집계 사용량.
+
+## Google Auth Platform Audience 화면 확인 (2026-12-25)
+- 운영자 제공 My First Project 화면에서 게시 상태 Testing, 사용자 유형 External, OAuth 사용자 한도 100명, 표시된 사용자 2명(테스트 2명, 기타 0명) 확인.
+- 앱 게시 버튼 비활성화, 브랜딩 페이지 구성 완료 필요 안내 확인. Google Cloud 무료 체험 배너는 OAuth 게시 요건과 구분하며 유료 계정 전환하지 않는다.
+- 이전 Supabase 신규 가입 허용 ON과 함께 보면 현재 Google OAuth 테스트 제한이 유지됨. 단 실제 Supabase OAuth client binding 및 다른 인증 경로는 미검증. 일반 공개 가입 가능 여부를 직접 테스트하지 않았다.
+- 다음 확인은 Branding 페이지의 앱 이름/지원 이메일/홈페이지/개인정보처리방침/서비스 약관 URL/승인된 도메인 구성 상태. 비밀 값 및 테스트 사용자 이메일 저장 금지. 정식 문서와 도메인 소유권 확인 전 URL 임의 등록이나 앱 게시 금지. 화면 원본 미저장, 운영 설정 변경 없음.
