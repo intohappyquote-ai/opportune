@@ -1,0 +1,31 @@
+name: Isolated release hold
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-release-hold.yml']
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: f3c26c6f9c9182bcaa29d1e262e72ce91756d97c
+          persist-credentials: false
+      - name: Verify pinned packager and run offline release hold tests
+        run: |
+          test "$(git hash-object scripts/package-static-site.py)" = "d26b065d7bf836beb64f8c069328aea0587cb75f"
+          test "$(git hash-object tests/open-signup-lab/release-hold-test.py)" = "4c24c13738778c6a5a7e941e464f1604dccbff1e"
+          test "$(git hash-object tests/open-signup-lab/DO_NOT_PACKAGE)" = "931a238ed82eb8e57012c7903fc49cd80abd9eef"
+          git fetch --no-tags --depth=1 origin 16678f323828c3f08d8a517320a89c8c7f5a9c64
+          git show 16678f323828c3f08d8a517320a89c8c7f5a9c64:tests/test_package_static_site.py > tests/test_package_static_site.py
+          test "$(git hash-object tests/test_package_static_site.py)" = "26bdb59a86f9f43d73ff5bb1b301b6578cbd0a21"
+          python3 tests/open-signup-lab/release-hold-test.py
+          python3 -O tests/open-signup-lab/release-hold-test.py
+          if python3 scripts/package-static-site.py --output /tmp/opportune-forbidden-release >/tmp/opportune-hold.log 2>&1; then
+            echo 'isolated branch was packaged'; exit 1
+          fi
+          grep -q 'Isolated signup candidate is not approved for release' /tmp/opportune-hold.log
+          test ! -e /tmp/opportune-forbidden-release
