@@ -10,9 +10,15 @@ export function validateConfig(c,origin){
 export function oauthOptions(origin){
  return {provider:'google',options:{redirectTo:origin+'/#profile'}};
 }
-export function createAccountController(client,view,origin){
- let generation=0,busy=false,verifiedUser=null;
- const show=(status,user=null)=>view({status,user,busy});
+// Browser-side retry guard only. Direct Auth requests remain governed by Supabase.
+export function classifySignInError(error){
+ if(error?.code==='signup_disabled')return 'signup-disabled';
+ if(error?.status===429||error?.code==='over_request_rate_limit')return 'rate-limited';
+ return null;
+}
+export function createAccountController(client,view,origin,{clock=()=>performance.now(),retryMs=30000}={}){
+ let generation=0,busy=false,verifiedUser=null,retryAt=0;
+ const show=(status,user=null,reason=null)=>view({status,user,busy,...(reason?{reason}:{})});
  async function refresh(){
   const id=++generation;
   try{
@@ -29,11 +35,17 @@ export function createAccountController(client,view,origin){
  }
  async function signIn(){
   if(busy||verifiedUser)return;
+  if(clock()<retryAt){show('error',null,'rate-limited');return;}
   busy=true;show('guest');
   try{
    const {error}=await client.auth.signInWithOAuth(oauthOptions(origin));
    if(error)throw error;
-  }catch{busy=false;show('error')}
+  }catch(error){
+   busy=false;
+   const reason=classifySignInError(error);
+   if(reason==='rate-limited')retryAt=clock()+retryMs;
+   show('error',null,reason);
+  }
  }
  async function signOut(){
   if(busy)return;
@@ -171,7 +183,7 @@ export async function bootAccount(doc=document){
  logout=doc.getElementById('accountSignOut');
  const email=doc.getElementById('accountEmail');
  let sync=null,profileSync=null,checkPanel=null,checkButton=null,checkStatus=null,checkIdentity=null,checkEpoch=0,checking=false,deleteButton=null,deleteReady=false,deleting=false,confirmationDialog=null,confirming=false,uncertainUser=null;
- const paint=({status:state,user,busy})=>{
+ const paint=({status:state,user,busy,reason})=>{
   const nextIdentity=state==='signed-in'&&!busy?user.id:null;
   if(nextIdentity!==checkIdentity){++checkEpoch;checkIdentity=nextIdentity;checking=false;deleteReady=false;confirmationDialog?.cancel();if(deleteButton)deleteButton.hidden=true;if(checkStatus)checkStatus.textContent='삭제 없이 서버 권한만 확인합니다.';}
   if(checkPanel){checkPanel.hidden=!checkIdentity;checkButton.disabled=!checkIdentity||checking||deleting||confirming||uncertainUser===checkIdentity;if(deleteButton)deleteButton.disabled=!checkIdentity||!deleteReady||checking||deleting||confirming||uncertainUser===checkIdentity;}
@@ -182,7 +194,7 @@ export async function bootAccount(doc=document){
   login.disabled=busy||deleting;logout.disabled=busy||deleting;
   if(email){email.textContent=state==='signed-in'&&!busy?user?.email||'':'';email.hidden=!email.textContent;}
   status.textContent=state==='signed-in'?'Google 계정 연결됨':
-   state==='checking'?'계정 확인 중…':state==='error'?'계정 연결을 확인하지 못했습니다. 새로고침 후 다시 시도하세요. 일반 검색은 이용할 수 있습니다.':
+   state==='checking'?'계정 확인 중…':state==='error'?(reason==='rate-limited'?'로그인 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요. 일반 검색은 이용할 수 있습니다.':reason==='signup-disabled'?'현재 신규 가입이 중단되어 있습니다. 기존 회원은 로그인할 수 있습니다.':'계정 연결을 확인하지 못했습니다. 새로고침 후 다시 시도하세요. 일반 검색은 이용할 수 있습니다.'):
    'Google 로그인 테스트입니다. 로그인 후 저장 공고와 맞춤 탐색을 이용할 수 있습니다.';
  };
  try{
