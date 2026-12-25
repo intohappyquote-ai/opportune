@@ -28,3 +28,8 @@
 - 운영자 제공 화면: 앱 이름 OPPORTUNE, 지원 이메일 설정됨(기존 운영 전용 문의 메일과 다름), 로고 입력 없음, 홈페이지/개인정보처리방침/서비스 약관 입력란 비어 있음. 테스트 상태. 승인된 도메인 및 개발자 연락처 영역은 화면 아래에 있어 아직 확인하지 않음.
 - Google 공식 정책 https://developers.google.com/identity/protocols/oauth2/policies 및 https://support.google.com/cloud/answer/13807376 : 실제 공개 홈페이지, 개인정보처리방침 및 약관 링크와 검증 가능한 도메인 필요. https://support.google.com/cloud/answer/13464321 : 브랜드 인증 시 Search Console 소유권 검증. https://developers.google.com/identity/verification/authentication-policy-compliance : 공유 도메인 공급자 사용 시 자체 도메인 구성 권장. 현재 workers.dev 서브도메인 및 Supabase callback 도메인에 대한 승인 가능성은 미검증. 유료 도메인 구입/유료 Supabase custom domain 도입을 결정하지 않음.
 - 실제 정책 페이지를 먼저 확정하고 공개해야 하며, 존재하지 않는 URL/미승인 초안을 등록하지 않는다. 지원 이메일 변경은 선택 목록 및 권한 확인 필요. 운영 설정/게시 변경 없음. 다음 읽기 전용 확인: 브랜딩 화면 하단 승인된 도메인 목록 및 개발자 연락처 설정 여부(주소 가림).
+
+## Google OAuth Branding 하단 확인 (2026-12-25)
+- 운영자 제공 화면에서 기존 Cloudflare workers.dev 계정 서브도메인 및 Supabase 프로젝트 서브도메인이 Authorized domains에 등록됨. 개발자 연락처 설정됨. 홈페이지, 개인정보처리방침, 서비스 약관 링크는 비어 있음.
+- Authorized domains 등록은 Search Console 소유권 확인이나 Google 브랜드 인증 완료를 입증하지 않는다. 현재 무료 도메인 유지, 별도 구매 미승인. 기존 지원 이메일과 개발자 연락처는 역할이 다르므로 임의 변경하지 않는다. 개인 이메일과 화면 원본은 저장하지 않는다.
+- 읽기 전용 콘솔 1차 점검 종료. 다음 개발: 가입 전에 접근 가능한 실제 정책 페이지 후보 및 홈페이지 링크 준비, 기존 문서 미확정 항목 검토, 공개 승인 전 배포 금지. 제안 경로 /privacy.html 및 /terms.html (현재 존재/배포를 보장하지 않음). Search Console 검증과 Google 게시 여부는 별도 승인 및 실제 확인 필요. 운영 설정 변경 없음.
