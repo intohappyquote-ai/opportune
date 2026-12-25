@@ -17,7 +17,7 @@ function setup(){
   receipts.add(token);afterAccept?.();return {data:true};
  });
  const flow=createSignupFlow(transport,s=>states.push(s));
- const age=()=>{flow.choose('eligible');flow.confirmAge()};
+ const age=()=>{flow.choose('eligible');flow.confirmAge();flow.confirmBeforeAuth(choices)};
  return {flow,age,receipts,calls,last:()=>states.at(-1),user:v=>user=v,hold:p=>hold=p,fail:()=>fail=true,afterAccept:f=>afterAccept=f};
 }
 {
@@ -66,4 +66,20 @@ function setup(){
  t.flow.authChanged();t.user('b');t.age();await t.flow.beginMock();
  assert.equal(t.last().fixtureMember,false);assert.equal(t.last().stage,'policy');
  console.log('PASS prior accepted account never unlocks a different account');
+}
+
+{
+ const t=setup();t.flow.choose('eligible');t.flow.confirmAge();
+ assert.equal(await t.flow.beginMock(),false);
+ assert.equal(t.flow.confirmBeforeAuth({...choices,terms:false}),false);
+ assert.equal(t.flow.confirmBeforeAuth({...choices,version:'old'}),false);
+ assert.equal(await t.flow.beginMock(),false);
+ assert.equal(t.flow.confirmBeforeAuth(choices),true);
+ assert.equal(t.flow.confirmBeforeAuth({...choices,notice:false}),false);
+ assert.equal(await t.flow.beginMock(),false);
+ assert.equal(t.flow.confirmBeforeAuth(choices),true);
+ t.flow.authChanged();t.flow.choose('eligible');t.flow.confirmAge();
+ assert.equal(await t.flow.beginMock(),false);
+ assert.equal(t.calls.length,0);
+ console.log('PASS pre-auth choices required, stale or withdrawn choice blocks, reset invalidates');
 }
