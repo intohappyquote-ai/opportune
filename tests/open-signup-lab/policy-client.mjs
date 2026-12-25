@@ -65,7 +65,7 @@ export function createPolicyController(transport,notify,policy=FIXTURE_POLICY){
    const again=await transport.session();
    if(!active(e,id))return false;
    if(again?.id!==id)throw Error('account changed');
-   mode=accepted===true&&current===true?'ready':'needs-confirmation';
+   mode=accepted===true&&current===true?'ready':'policy-outdated';
    return mode==='ready';
   }catch{if(active(e,id))mode='error';return false}
   finally{if(active(e,id)){busy=false;emit()}}
