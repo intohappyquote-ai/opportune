@@ -12,3 +12,8 @@
 - Rate Limits: 이메일 2건/시간/프로젝트, SMS 30건/시간/프로젝트, 로그인(PKCE/password/ID token) 및 토큰 갱신 150회/5분/IP, OTP/magic link 토큰 검증 30회/5분/IP, 익명 로그인 30회/시간/IP, 이메일/전화 가입 및 OTP/magic link 로그인/복구/재발송/사용자 갱신 30회/5분/IP(각 endpoint별), Web3 30회/5분/IP, Custom SMTP 구성 시 동일 사용자 이메일 최소 간격 60초. 화면상 설정값이며 각 기능의 활성화나 실제 제한 작동을 입증하지 않음.
 - 신규 가입 허용 ON은 공개 가입 안전성을 입증하지 않음. Google 테스트 제한에 의존할 가능성이 있으나 실제 외부 가입 가능 여부를 테스트하지 않음. 신규 가입 중단 검토 및 설정 변경은 운영자 승인 필요. IP별 제한은 전체 사용량 상한이 아님.
 - 이번 확인은 설정 변경이나 실제 Auth 호출 없이 진행. 사용자 정보/이미지/비밀 키를 저장소에 기록하지 않음. 다음 확인: Attack Protection의 현재 설정(비밀 값 제외) 및 무료 플랜 집계 사용량.
+
+## Attack Protection 화면 확인 (2026-12-25)
+- 운영자 제공 화면: Enable Captcha protection OFF, Prevent use of leaked passwords Disabled. Email/Phone provider는 앞선 화면에서 Disabled. Google OAuth 전체 경로가 CAPTCHA로 보호된다고 가정하지 않는다.
+- 공식 안내 https://supabase.com/docs/guides/auth/auth-captcha : hCaptcha/Cloudflare Turnstile 지원, 프런트엔드 및 captchaToken 연동 필요. https://developers.cloudflare.com/turnstile/plans/ : Free 지원. 실제 OAuth authorize/callback/PKCE 경로 적용 범위 미검증. 단순 UI 위젯으로 직접 Auth 요청을 차단할 수 있다고 주장하지 않는다.
+- 현재 설정 변경 없음. 별도 CAPTCHA 리소스 생성, 비밀 키 저장, 운영 보호 설정 활성화는 하지 않는다. 다음 우선 확인은 Google OAuth 게시 상태 및 무료 플랜 실제 집계 사용량.
