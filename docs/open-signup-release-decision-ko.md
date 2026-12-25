@@ -38,3 +38,8 @@ Supabase Dashboard > OPPORTUNE 프로젝트 > Authentication > Sign In / Provide
 - 개정 검토안 v2: privacy-policy-review-v2-ko.md (commit 76995d0f501c238bb8de10fb9949d84e1e7526bd), terms-of-service-review-v2-ko.md (commit 90031406415430b768bc5d0f7c7c05d4907a84ef). 원래 #16 문서 및 렌더러 pin 유지. v2는 아직 페이지 렌더링/법률 검토/정식 게시 승인 대상이 아님. 공개용 문서의 미확정 표시를 제거하지 않는다.
 - 공식 피해구제 안내 확인: https://pipc.go.kr/np/default/page.do?mCode=F020000000, https://www.privacy.go.kr/front/main/main.do (118, 1833-6972). 운영자 이메일 발송·수신·회신 확인은 12-23 보고에 근거, 안전한 권리 행사 절차 확인과 구별.
 - 남은 결정: (1) 실제 연령 확인 및 사전 가입 차단 방식 (2) 필수/선택/국외 이전 항목별 처리 근거와 공급자 적용 계약·보존 (3) 일반 문의 보존 상한 30일 제안 및 권리 요청의 별도 처리 (4) 실제 관리자 감사·탈퇴 및 대체 접수 검증 (5) 최종 문안·시행일·공개 승인. 비용, 운영 인증 설정, DB, 배포 변경 없음. 일반 공개 NO-GO 유지.
+
+## 2026-12-25 후속 갱신 — v2 문서 및 탈퇴 검증
+- 개인정보·약관 v2 독립 페이지 및 가입 전 링크, 모바일·원문 식별 검증 성공: https://github.com/intohappyquote-ai/opportune/actions/runs/51795176379. 검토 문서와 가상 동의는 분리 유지.
+- 탈퇴/재가입 통합 및 모의 감사 연동 성공: https://github.com/intohappyquote-ai/opportune/actions/runs/51794312852 및 https://github.com/intohappyquote-ai/opportune/actions/runs/51794611707.
+- 실제 운영 도입 순서와 남은 결정은 open-signup-implementation-gates-ko.md 참조. 이전 화면 확인 요청 중 완료된 항목을 반복하지 않는다. 일반 공개 NO-GO, 배포 제한 유지.
