@@ -1,0 +1,26 @@
+name: Isolated quota client
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-quota-client.yml']
+permissions:
+  contents: read
+jobs:
+  client:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 30ff06cba3f8706030b67b963adb54ad8c28ca53
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Verify pinned client and run offline mocks
+        run: |
+          test "$(git hash-object web/saved-sync.mjs)" = "3fca4f30949f89544ee4589443354244cc37f642"
+          test "$(git hash-object tests/open-signup-lab/saved-quota-client.test.mjs)" = "b271dbffd46c494cdb8ff9ae23d0c0197202cd6d"
+          test "$(git hash-object tests/saved-sync.test.mjs)" = "bde44fc25316ddfcb54971d5c5201b60d50c0878"
+          node tests/saved-sync.test.mjs
+          node tests/open-signup-lab/saved-quota-client.test.mjs
