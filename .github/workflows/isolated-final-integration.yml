@@ -128,3 +128,11 @@ jobs:
           node tests/homepage-search.test.mjs
       - name: Run synthetic database audit
         run: bash tests/audit-lab/run.sh
+      - name: Run isolated account storage quota
+        run: |
+          git fetch --no-tags --depth=1 origin a1aa32920c312f4c44326fd63b6b238bbc61b83a
+          mkdir -p tests/open-signup-lab
+          git show a1aa32920c312f4c44326fd63b6b238bbc61b83a:tests/open-signup-lab/saved-quota-test.sh > tests/open-signup-lab/saved-quota-test.sh
+          test "$(git hash-object tests/open-signup-lab/saved-quota-test.sh)" = "f09b84d134d60f579ab9f524c67d017c0487005a"
+          test "$(git hash-object supabase/migrations/202612210001_saved_opportunities.sql)" = "6d07a3fb99b5f8376a08ed0b50816b5fc6f11b87"
+          bash tests/open-signup-lab/saved-quota-test.sh
