@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: d7524f292780e64d01957dc136605c3f0596f577
+          ref: fedba1b122ecf1f15713e00bcac0f054c58c2dc5
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -27,9 +27,9 @@ jobs:
           test "$(git hash-object tests/open-signup-lab/age-entry-preview.html)" = "9467056434825be3579fc145322f9a03616840d4"
           test "$(git hash-object tests/open-signup-lab/age-preview.test.mjs)" = "8a1547a5522f0f8dfced96e79d3d2bcf849d1664"
           node tests/open-signup-lab/age-entry.test.mjs
-          test "$(git hash-object tests/open-signup-lab/signup-flow.mjs)" = "4cd9de4e5f7efac79080a78b5157dceadf88cd42"
-          test "$(git hash-object tests/open-signup-lab/signup-preview.html)" = "7eec7e27cf80d49e5822ca60af73eea5567a78e0"
-          test "$(git hash-object tests/open-signup-lab/signup-preview.test.mjs)" = "d9ab7b12f3d08ee29076ef6d0703b6c0ff6ec9c7"
+          test "$(git hash-object tests/open-signup-lab/signup-flow.mjs)" = "6bf2630fa83a29dee43543ce11e533530ae52b7c"
+          test "$(git hash-object tests/open-signup-lab/signup-preview.html)" = "5ca549585faf5959c1cc61f9132accba6f551eab"
+          test "$(git hash-object tests/open-signup-lab/signup-preview.test.mjs)" = "d58412656ed9584676b723fcc21a98e2a37915f5"
           test "$(git hash-object tests/open-signup-lab/render-policy-pages.py)" = "d499f627d7888c5be3b7762b7b405d05e05433fc"
           test "$(git hash-object tests/open-signup-lab/policy-pages.test.mjs)" = "a49eda6e3303df463b00da8e538f787f0c87d01c"
           git fetch --no-tags --depth=1 origin db66f2d2285e7267929aeeac5107b771cb609582
