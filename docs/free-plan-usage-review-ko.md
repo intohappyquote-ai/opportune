@@ -21,3 +21,8 @@
 - OPPORTUNE Production 배포 화면에서 static-assets-only Worker이며 해당 요청은 무료로 처리되어 Metrics 미제공이라는 안내 확인. 최신 표시 배포 b38944e8 Ready, main, 데이터 업데이트. Domains 1, 연결 Workers 0, Queues 0, Bindings 0. Workers Logs/Traces Disabled.
 - 이 화면은 해당 Worker의 정적 호스팅 구조를 확인하는 증거이며 계정 전체 Workers 실행 요청량 또는 현재 플랜의 모든 사용량을 확인한 것은 아니다. 실행 요청량을 0으로 대체하지 않는다. 계정 단위 사용량과 Workers plans 상태는 별도 확인 필요.
 - Supabase 집계 및 Cloudflare 정적 배포 기준 현재 유료 전환 필요 증거 없음. 일반 공개 가입 승인과 장래 부하 수용 규모 판단은 별도. 운영 환경, 요금제 및 배포 변경 없음. 원본 스크린샷 미저장.
+
+## Cloudflare Workers plans 화면 확인 (2026-12-25)
+- 운영자 제공 화면에서 Free $0 Current plan 확인. Workers 실행 요청 100,000/day, CPU 10 ms/request, subrequests 50/request, Workers 100 표시. Paid $5/month + usage는 선택하지 않음.
+- 앞선 Overview의 static-assets-only 안내와 함께 OPPORTUNE 정적 파일 제공 무료 구조 확인. 계정 전체의 실제 실행 요청량은 plans 화면에 표시되지 않으므로 미확인 상태 유지. 무료 플랜 확인은 완료하되 자동 사용량 평가에 미확인 수치를 0으로 입력하지 않는다.
+- Supabase와 Cloudflare 기본 요금제 모두 Free 확인. 현재 확인 범위에서 유료 전환 필요 증거 없음. 운영 설정 변경, 유료 기능 활성화, 신규 가입 개방 없음. 다음 확인: Google OAuth Audience의 게시 상태 및 사용자 유형, 비밀값/테스트 사용자 이메일 제외. 스크린샷 원본 미저장.
