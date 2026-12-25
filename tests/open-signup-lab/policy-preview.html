@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OPPORTUNE 약관 확인 · 격리 미리보기</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#182435;background:#f3f6fa;line-height:1.6}*{box-sizing:border-box}
+body{margin:0}main{max-width:640px;margin:32px auto;padding:20px}
+section{background:white;border:1px solid #dce3ed;border-radius:16px;padding:24px;margin:16px 0}
+h1{font-size:1.6rem;line-height:1.3;margin:0 0 8px}h2{font-size:1.1rem}p{margin:8px 0}
+.tag{font-size:.85rem;color:#475569}details{border:1px solid #dce3ed;padding:12px;border-radius:8px;margin:12px 0}
+summary{cursor:pointer;font-weight:600}label{display:flex;align-items:flex-start;gap:10px;margin:16px 0}input{width:19px;height:19px;flex:none;margin-top:4px}
+button{font:inherit;border:1px solid #b9c6d7;border-radius:8px;background:white;color:#182435;padding:10px 14px;cursor:pointer}
+button.primary{width:100%;background:#1d4ed8;color:white;border-color:#1d4ed8;font-weight:600}
+button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #2563eb;outline-offset:3px}
+nav{display:flex;gap:8px;flex-wrap:wrap}small{color:#475569}[hidden]{display:none!important}
+</style>
+</head>
+<body><main>
+<p class="tag">OPPORTUNE · 격리 개발 미리보기</p>
+<h1>회원 서비스 이용 안내</h1>
+<p>이 화면은 가상 계정과 시험용 약관만 사용하는 개발 시제품입니다. 실제 가입이나 개인정보 수집은 이루어지지 않습니다.</p>
+<section aria-label="가상 계정 선택">
+<nav><button id="accountA" type="button">가상 계정 A</button><button id="accountB" type="button">가상 계정 B</button><button id="logout" type="button">로그아웃</button></nav>
+<p id="identity">로그인하지 않음</p>
+</section>
+<section aria-labelledby="policyTitle">
+<h2 id="policyTitle">약관 및 개인정보 처리방침 확인</h2>
+<p id="status" role="status" aria-live="polite">로그인 후 확인할 수 있습니다.</p>
+<form id="form" hidden>
+<p class="tag">시험 문서 버전: <span id="version"></span></p>
+<details><summary>이용약관 (시험용)</summary><p>가상 회원 기능과 저장 기능을 확인하기 위한 시험 문서입니다. 실제 이용계약이 아닙니다.</p></details>
+<label><input id="terms" type="checkbox" required>시험용 이용약관을 확인하고 동의합니다.</label>
+<details><summary>개인정보 처리방침 (시험용)</summary><p>이 미리보기에서는 가상 계정의 확인 상태만 메모리에 기록합니다. 외부 서버 전송은 없습니다.</p></details>
+<label><input id="notice" type="checkbox" required>시험용 개인정보 처리방침을 확인했습니다.</label>
+<button id="confirm" class="primary" type="submit" disabled>확인하고 계속하기</button>
+</form>
+<button id="back" type="button">일반 검색 계속하기</button>
+<p id="search" role="status" hidden>일반 검색은 회원 확인 없이 이용할 수 있습니다. (시제품 안내)</p>
+</section>
+<small>실제 정책 원문과 문서 해시 연동, 연령 확인 및 운영 승인 전에는 공개 서비스에 적용하지 않습니다.</small>
+</main>
+<script type="module">
+import {createPolicyController,fixtureTransport,FIXTURE_POLICY} from './policy-client.mjs';
+const $=id=>document.getElementById(id);
+let account=null,rendered=null,policy=null;
+const accepted=new Set();
+const client={auth:{getSession:async()=>({data:{session:account?{user:{id:account},access_token:'fixture-'+account}:null}}),
+getUser:async token=>({data:{user:{id:token.slice(8)}}})}};
+const request=async(name,{token,body})=>{
+ const id=token.slice(8);
+ if(name==='fixture_policy_current')return {data:accepted.has(id)};
+ if(name==='fixture_accept_policy'){
+  if(body.v!==FIXTURE_POLICY.version||body.t!==FIXTURE_POLICY.termsDigest||body.n!==FIXTURE_POLICY.noticeDigest||body.accept_terms!==true||body.ack_notice!==true)return {data:false};
+  accepted.add(id);return {data:true};
+ }
+ return {error:{message:'unknown fixture request'}};
+};
+function reset(){ $('terms').checked=false;$('notice').checked=false; }
+function updateButton(){ $('confirm').disabled=rendered?.mode!=='needs-confirmation'||rendered.busy||!$('terms').checked||!$('notice').checked; }
+const controller=createPolicyController(fixtureTransport(client,request),state=>{
+ if(state.mode!==rendered?.mode||state.mode!=='needs-confirmation')reset();
+ rendered=state;policy=state.policy||null;
+ $('form').hidden=state.mode!=='needs-confirmation';
+ $('version').textContent=policy?.version||'';
+ $('terms').disabled=state.busy;$('notice').disabled=state.busy;
+ $('status').textContent=state.busy?'서버 확인 중…':({
+ guest:'로그인 후 확인할 수 있습니다.',checking:'확인 상태 조회 중…',
+ 'needs-confirmation':'두 항목을 읽고 각각 확인해 주세요.',
+ ready:'확인이 완료되었습니다. (가상 회원)',
+ 'policy-outdated':'문서가 변경되었습니다. 최신 문서를 확인해야 합니다.',
+ error:'확인 상태를 검증하지 못했습니다. 회원 데이터 저장은 허용되지 않습니다.'
+ })[state.mode]||'확인할 수 없습니다.';
+ updateButton();
+});
+function switchTo(id){reset();account=id;$('identity').textContent=id?'가상 계정 '+id.toUpperCase():'로그인하지 않음';return controller.connect(id);}
+$('accountA').onclick=()=>void switchTo('a');$('accountB').onclick=()=>void switchTo('b');$('logout').onclick=()=>void switchTo(null);
+$('terms').onchange=updateButton;$('notice').onchange=updateButton;
+$('form').onsubmit=e=>{e.preventDefault();if($('confirm').disabled||!policy)return;
+ void controller.confirm({...policy,terms:$('terms').checked,notice:$('notice').checked});};
+$('back').onclick=()=>{$('search').hidden=false;};
+controller.clear();
+</script>
+</body></html>
