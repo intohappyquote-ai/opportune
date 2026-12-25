@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: c3a449a969a6777599fa07e34b01ea424ff1994c
+          ref: 989f0f7168b67951f8d102ef0ee00f215e99bae5
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -27,6 +27,9 @@ jobs:
           test "$(git hash-object tests/open-signup-lab/age-entry-preview.html)" = "9467056434825be3579fc145322f9a03616840d4"
           test "$(git hash-object tests/open-signup-lab/age-preview.test.mjs)" = "8a1547a5522f0f8dfced96e79d3d2bcf849d1664"
           node tests/open-signup-lab/age-entry.test.mjs
+          test "$(git hash-object tests/open-signup-lab/signup-flow.mjs)" = "4cd9de4e5f7efac79080a78b5157dceadf88cd42"
+          test "$(git hash-object tests/open-signup-lab/signup-preview.html)" = "b4570143920384f6ed164ccc9737a24f681cd51a"
+          test "$(git hash-object tests/open-signup-lab/signup-preview.test.mjs)" = "d9ab7b12f3d08ee29076ef6d0703b6c0ff6ec9c7"
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
       - name: Test isolated mobile preview
@@ -36,3 +39,4 @@ jobs:
           for i in {1..20}; do curl -fsS http://127.0.0.1:8766/tests/open-signup-lab/policy-preview.html >/dev/null && break; sleep 1; done
           node tests/open-signup-lab/policy-preview.test.mjs
           node tests/open-signup-lab/age-preview.test.mjs
+          node tests/open-signup-lab/signup-preview.test.mjs
