@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 2081f7e224ce60eb87d39534b55455671ea777b0
+          ref: 18df247a55b2224eed8c334d61cdec989100440a
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -31,3 +31,6 @@ jobs:
           node tests/open-signup-lab/auth-retry.test.mjs
           test "$(git hash-object tests/open-signup-lab/usage_review.py)" = "6aeba56170bf384406c6c56e315aac6ae6916a81"
           python3 tests/open-signup-lab/usage_review.py --self-test
+          test "$(git hash-object tests/open-signup-lab/policy-client.mjs)" = "6934adb95290eb4949870dda817c5cd33c8550f2"
+          test "$(git hash-object tests/open-signup-lab/policy-client.test.mjs)" = "73661bbace0d49deb00e62828e0fdaec490f476f"
+          node tests/open-signup-lab/policy-client.test.mjs
