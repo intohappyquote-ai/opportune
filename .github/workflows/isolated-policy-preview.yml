@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: b26997050c5bb7eabbb97d1234d51cb8a9e2e83a
+          ref: c3a449a969a6777599fa07e34b01ea424ff1994c
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -22,6 +22,11 @@ jobs:
           test "$(git hash-object tests/open-signup-lab/policy-client.mjs)" = "6934adb95290eb4949870dda817c5cd33c8550f2"
           test "$(git hash-object tests/open-signup-lab/policy-preview.html)" = "713251ebba25d804c0efe72dcb21c8343edfc794"
           test "$(git hash-object tests/open-signup-lab/policy-preview.test.mjs)" = "cfc01de544589f63cb6ebe71c8b6d7f867f4c042"
+          test "$(git hash-object tests/open-signup-lab/age-entry.mjs)" = "913a38491e77311b24d63d486877eed8b0553673"
+          test "$(git hash-object tests/open-signup-lab/age-entry.test.mjs)" = "d29bb4c6a307f66799bb54fe408b9319e7008eb1"
+          test "$(git hash-object tests/open-signup-lab/age-entry-preview.html)" = "9467056434825be3579fc145322f9a03616840d4"
+          test "$(git hash-object tests/open-signup-lab/age-preview.test.mjs)" = "8a1547a5522f0f8dfced96e79d3d2bcf849d1664"
+          node tests/open-signup-lab/age-entry.test.mjs
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
       - name: Test isolated mobile preview
@@ -30,3 +35,4 @@ jobs:
           trap 'kill $! 2>/dev/null || true' EXIT
           for i in {1..20}; do curl -fsS http://127.0.0.1:8766/tests/open-signup-lab/policy-preview.html >/dev/null && break; sleep 1; done
           node tests/open-signup-lab/policy-preview.test.mjs
+          node tests/open-signup-lab/age-preview.test.mjs
