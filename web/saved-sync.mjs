@@ -3,8 +3,8 @@ export function normalizeIds(ids){
  return [...new Set(Array.from(ids||[],String).filter(id=>id.length>0&&id.length<=200))];
 }
 export function createSavedSync(client,notify){
- let owner=null,ids=new Set(),epoch=0,mode='guest',busy=false;
- const emit=()=>notify({mode,ids:[...ids],busy});
+ let owner=null,ids=new Set(),epoch=0,mode='guest',busy=false,reason=null;
+ const emit=()=>notify({mode,ids:[...ids],busy,...(reason?{reason}:{})});
  const active=(version,user)=>epoch===version&&owner===user;
  async function verify(user){
   const {data,error}=await client.auth.getUser();
@@ -22,12 +22,12 @@ export function createSavedSync(client,notify){
   return new Set(normalizeIds(found));
  }
  function clear(next='guest'){
-  ++epoch;owner=null;ids=new Set();busy=false;mode=next;emit();
+  ++epoch;owner=null;ids=new Set();busy=false;reason=null;mode=next;emit();
  }
  async function connect(user){
   if(!user){clear();return}
   if(owner===user&&(mode==='ready'||busy))return;
-  const version=++epoch;owner=user;ids=new Set();mode='loading';busy=true;emit();
+  const version=++epoch;owner=user;ids=new Set();mode='loading';busy=true;reason=null;emit();
   try{
    await verify(user);const result=await read(user);
    if(!active(version,user))return;
@@ -37,13 +37,22 @@ export function createSavedSync(client,notify){
  }
  async function change(add,remove){
   if(mode!=='ready'||busy||!owner)return false;
-  const user=owner,version=epoch;busy=true;emit();
+  const user=owner,version=epoch;busy=true;reason=null;emit();
   try{
    await verify(user);
    if(!active(version,user))return false;
    for(const id of normalizeIds(add)){
     if(!active(version,user))return false;
     const {error}=await client.from('saved_opportunities').insert({user_id:user,opportunity_id:id});
+    // Isolated quota contract only: do not treat unrelated CHECK failures as quota.
+    if(error?.code==='23514'&&error.message==='fixture saved quota reached'){
+     await verify(user);
+     if(!active(version,user))return false;
+     const result=await read(user);
+     await verify(user);
+     if(!active(version,user))return false;
+     ids=result;reason='storage-quota';return false;
+    }
     if(error&&error.code!=='23505')throw Error('Save failed');
    }
    for(const id of normalizeIds(remove)){
