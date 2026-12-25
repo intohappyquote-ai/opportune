@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OPPORTUNE 가입 흐름 · 격리 미리보기</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#182435;font:16px/1.6 system-ui,sans-serif}main{max-width:600px;margin:24px auto;padding:20px}section{background:white;border:1px solid #dce3ed;border-radius:16px;padding:22px;margin:16px 0}h1{font-size:1.5rem;line-height:1.35}h2{font-size:1.2rem}label{display:flex;gap:10px;align-items:flex-start;margin:14px 0}input{width:18px;height:18px;flex:none;margin-top:4px}button{font:inherit;border:1px solid #bac7d7;border-radius:8px;background:white;padding:10px 14px;color:inherit;cursor:pointer}button.primary{background:#1d4ed8;color:white;border-color:#1d4ed8;width:100%}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #2563eb;outline-offset:3px}details{border:1px solid #dce3ed;border-radius:8px;padding:12px;margin:10px 0}nav{display:flex;gap:8px;flex-wrap:wrap}small{color:#475569}[hidden]{display:none!important}
+</style></head><body><main>
+<small>OPPORTUNE · 격리 개발 미리보기</small><h1>회원 서비스 시작하기</h1>
+<p>가상 계정과 시험 문서만 사용합니다. 실제 가입·로그인·개인정보 저장은 없습니다.</p>
+<section><h2>시험 계정</h2><nav><button id="accountA" type="button">가상 A</button><button id="accountB" type="button">가상 B</button><button id="logout" type="button">로그아웃</button></nav><p id="identity">가상 계정 A 선택</p></section>
+<section aria-label="가입 진행">
+<p id="status" role="status" aria-live="polite"></p>
+<div id="ageStep" hidden><h2>1. 연령 자기 확인</h2><form id="ageForm"><fieldset style="border:0;padding:0;margin:0"><legend>만 14세 이상인가요?</legend><label><input type="radio" name="age" value="eligible">만 14세 이상입니다.</label><label><input type="radio" name="age" value="under">만 14세 미만입니다.</label></fieldset><button id="ageNext" class="primary" type="submit" disabled>계속하기</button></form></div>
+<div id="authStep" hidden><h2>2. 가상 인증</h2><p>연령 자기 확인은 실제 연령 증명이 아닙니다.</p><button id="authNext" class="primary" type="button">가상 인증 진행</button></div>
+<form id="policyStep" hidden><h2>3. 약관 확인</h2><p>시험 문서 버전: <span id="version"></span></p><details><summary>시험 이용약관</summary><p>가상 회원 기능을 시험하는 문서이며 실제 이용계약이 아닙니다.</p></details><label><input id="terms" type="checkbox" required>시험 이용약관에 동의합니다.</label><details><summary>시험 개인정보 처리방침</summary><p>이 화면은 가상 계정의 확인 상태만 페이지 메모리에 기록합니다.</p></details><label><input id="notice" type="checkbox" required>시험 개인정보 처리방침을 확인했습니다.</label><button id="confirm" class="primary" type="submit" disabled>확인하고 계속하기</button></form>
+<div id="member" hidden><h2>4. 가상 회원 이용 가능</h2><p>가입 흐름 검증용 화면입니다. 실제 회원 데이터는 열리지 않습니다.</p></div>
+<button id="reset" type="button">처음으로</button> <button id="search" type="button">일반 검색 계속하기</button><p id="searchStatus" hidden role="status">비회원 검색 이용 가능 (시제품 안내)</p>
+</section><small>실제 인증·연령 검증·정책 원문 및 운영 승인 전에는 배포하지 않습니다.</small></main>
+<script type="module">
+import {createSignupFlow} from './signup-flow.mjs';
+import {fixtureTransport,FIXTURE_POLICY} from './policy-client.mjs';
+const $=id=>document.getElementById(id);
+let account='a',last=null;
+const receipts=new Set(),radios=[...document.querySelectorAll('input[name=age]')];
+const transport=fixtureTransport({auth:{getSession:async()=>({data:{session:account?{user:{id:account},access_token:'fixture-'+account}:null}}),getUser:async token=>({data:{user:{id:token.slice(8)}}})}},async(name,{token,body})=>{
+ if(name==='fixture_policy_current')return {data:receipts.has(token)};
+ if(name==='fixture_accept_policy'&&body.v===FIXTURE_POLICY.version&&body.t===FIXTURE_POLICY.termsDigest&&body.n===FIXTURE_POLICY.noticeDigest&&body.accept_terms===true&&body.ack_notice===true){receipts.add(token);return {data:true}}
+ return {data:false};
+});
+function buttonState(){ $('confirm').disabled=last?.busy||last?.policy?.mode!=='needs-confirmation'||!$('terms').checked||!$('notice').checked; }
+const flow=createSignupFlow(transport,s=>{
+ const policyVisible=s.stage==='policy'&&s.policy?.mode==='needs-confirmation';
+ if(!policyVisible||last?.stage!=='policy'||last?.policy?.mode!=='needs-confirmation'){$('terms').checked=false;$('notice').checked=false}
+ last=s;
+ $('ageStep').hidden=s.stage!=='age'||s.age?.mode!=='select';
+ $('authStep').hidden=s.stage!=='age'||s.age?.mode!=='self-declared';
+ $('policyStep').hidden=!policyVisible;
+ $('member').hidden=!s.fixtureMember||s.busy;
+ $('ageNext').disabled=s.age?.choice==null||s.busy;
+ $('authNext').disabled=s.busy;
+ $('terms').disabled=s.busy;$('notice').disabled=s.busy;
+ if(s.age?.choice==null)radios.forEach(r=>r.checked=false);
+ $('version').textContent=s.policy?.policy?.version||'';
+ $('status').textContent=s.busy?'확인 중…':s.stage==='error'||s.policy?.mode==='error'?'확인에 실패했습니다. 처음부터 다시 진행해 주세요.':s.age?.mode==='underage'?'현재 회원 가입 대상이 아닙니다. 일반 검색은 이용할 수 있습니다.':s.policy?.mode==='policy-outdated'?'문서가 변경되었습니다. 다시 확인이 필요합니다.':s.fixtureMember?'가상 회원 확인 완료':s.stage==='policy'?'두 문서를 각각 확인해 주세요.':'가입 단계를 진행해 주세요.';
+ buttonState();
+});
+function select(id){account=id;$('identity').textContent=id?'가상 계정 '+id.toUpperCase()+' 선택':'로그인하지 않음';flow.authChanged()}
+$('accountA').onclick=()=>select('a');$('accountB').onclick=()=>select('b');$('logout').onclick=()=>select(null);
+radios.forEach(r=>r.onchange=()=>flow.choose(r.value));$('ageForm').onsubmit=e=>{e.preventDefault();flow.confirmAge()};
+$('authNext').onclick=()=>void flow.beginMock();
+$('terms').onchange=buttonState;$('notice').onchange=buttonState;
+$('policyStep').onsubmit=e=>{e.preventDefault();if(!$('confirm').disabled)void flow.confirmPolicy({...FIXTURE_POLICY,terms:$('terms').checked,notice:$('notice').checked})};
+$('reset').onclick=()=>flow.reset();$('search').onclick=()=>{flow.reset();$('searchStatus').hidden=false};
+</script></body></html>
