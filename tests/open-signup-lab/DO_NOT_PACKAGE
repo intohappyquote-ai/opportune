@@ -1,0 +1,1 @@
+Release hold: isolated signup/consent/quota candidate only. Do not remove without reviewed production migration, actual Auth and legal approvals. No deployment authorization.
