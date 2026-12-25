@@ -1,11 +1,11 @@
 // Offline integration prototype. Age self-declaration is not age proof.
 // No real OAuth, account creation, data access or production configuration.
 import {createAgeEntry} from './age-entry.mjs';
-import {createPolicyController} from './policy-client.mjs';
+import {createPolicyController,FIXTURE_POLICY} from './policy-client.mjs';
 
 export function createSignupFlow(transport,notify){
- let epoch=0,stage='age',ageState=null,policyState=null,owner=null,busy=false;
- const emit=()=>notify(Object.freeze({stage,busy,age:ageState,policy:policyState,
+ let epoch=0,stage='age',ageState=null,policyState=null,owner=null,busy=false,preconfirmed=false;
+ const emit=()=>notify(Object.freeze({stage,busy,preconfirmed,age:ageState,policy:policyState,
   fixtureMember:stage==='ready'&&owner!==null,publicSearch:true}));
  const age=createAgeEntry(s=>{ageState=s;emit()});
  const policy=createPolicyController(transport,s=>{
@@ -16,12 +16,17 @@ export function createSignupFlow(transport,notify){
   emit();
  });
  function reset(){
-  ++epoch;owner=null;stage='age';busy=false;policy.clear();age.reset();
+  ++epoch;owner=null;stage='age';busy=false;preconfirmed=false;policy.clear();age.reset();
  }
  function choose(value){return stage==='age'&&!busy&&age.choose(value)}
  function confirmAge(){return stage==='age'&&!busy&&age.confirm()}
+ function confirmBeforeAuth(choices){
+  if(stage!=='age'||busy||ageState?.mode!=='self-declared'||ageState.mockStarted)return false;
+  preconfirmed=choices?.terms===true&&choices?.notice===true&&choices?.version===FIXTURE_POLICY.version&&choices?.termsDigest===FIXTURE_POLICY.termsDigest&&choices?.noticeDigest===FIXTURE_POLICY.noticeDigest;
+  emit();return preconfirmed;
+ }
  async function beginMock(){
-  if(stage!=='age'||busy||!age.beginMock())return false;
+  if(stage!=='age'||busy||!preconfirmed||!age.beginMock())return false;
   const e=++epoch;stage='auth';busy=true;emit();
   try{
    const session=await transport.session();
@@ -46,5 +51,5 @@ export function createSignupFlow(transport,notify){
  // An auth change invalidates all UI evidence, even for an already accepted account.
  function authChanged(){reset()}
  reset();
- return {choose,confirmAge,beginMock,confirmPolicy,reset,authChanged};
+ return {choose,confirmAge,confirmBeforeAuth,beginMock,confirmPolicy,reset,authChanged};
 }
