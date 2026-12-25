@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 989f0f7168b67951f8d102ef0ee00f215e99bae5
+          ref: d7524f292780e64d01957dc136605c3f0596f577
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -28,8 +28,18 @@ jobs:
           test "$(git hash-object tests/open-signup-lab/age-preview.test.mjs)" = "8a1547a5522f0f8dfced96e79d3d2bcf849d1664"
           node tests/open-signup-lab/age-entry.test.mjs
           test "$(git hash-object tests/open-signup-lab/signup-flow.mjs)" = "4cd9de4e5f7efac79080a78b5157dceadf88cd42"
-          test "$(git hash-object tests/open-signup-lab/signup-preview.html)" = "b4570143920384f6ed164ccc9737a24f681cd51a"
+          test "$(git hash-object tests/open-signup-lab/signup-preview.html)" = "7eec7e27cf80d49e5822ca60af73eea5567a78e0"
           test "$(git hash-object tests/open-signup-lab/signup-preview.test.mjs)" = "d9ab7b12f3d08ee29076ef6d0703b6c0ff6ec9c7"
+          test "$(git hash-object tests/open-signup-lab/render-policy-pages.py)" = "d499f627d7888c5be3b7762b7b405d05e05433fc"
+          test "$(git hash-object tests/open-signup-lab/policy-pages.test.mjs)" = "a49eda6e3303df463b00da8e538f787f0c87d01c"
+          git fetch --no-tags --depth=1 origin db66f2d2285e7267929aeeac5107b771cb609582
+          source_dir=$(mktemp -d)
+          mkdir -p "$source_dir/docs" "$source_dir/tests/legal-preview"
+          for file in docs/privacy-policy-release-draft-ko.md docs/terms-of-service-draft-ko.md tests/legal-preview/render_preview.py; do
+            git show db66f2d2285e7267929aeeac5107b771cb609582:"$file" > "$source_dir/$file"
+          done
+          python3 tests/open-signup-lab/render-policy-pages.py --source "$source_dir"
+          rm -rf "$source_dir"
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
       - name: Test isolated mobile preview
@@ -40,3 +50,4 @@ jobs:
           node tests/open-signup-lab/policy-preview.test.mjs
           node tests/open-signup-lab/age-preview.test.mjs
           node tests/open-signup-lab/signup-preview.test.mjs
+          node tests/open-signup-lab/policy-pages.test.mjs
