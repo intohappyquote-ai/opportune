@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OPPORTUNE 연령 확인 · 격리 미리보기</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#182435;font:16px/1.65 system-ui,sans-serif}main{max-width:600px;margin:24px auto;padding:20px}section{background:white;border:1px solid #dce3ed;border-radius:16px;padding:24px}h1{font-size:1.5rem;line-height:1.35}p{margin:12px 0}label{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid #dce3ed;border-radius:8px;margin:10px 0}input{width:18px;height:18px;flex:none;margin-top:4px}button{font:inherit;padding:10px 14px;border:1px solid #b9c6d7;border-radius:8px;background:white;color:#182435;cursor:pointer}button.primary{background:#1d4ed8;color:white;border-color:#1d4ed8;width:100%;margin-top:12px}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,input:focus-visible{outline:3px solid #2563eb;outline-offset:3px}small{color:#475569}[hidden]{display:none!important}
+</style></head><body><main>
+<small>OPPORTUNE · 격리 개발 미리보기</small><h1>회원 가입 전 연령 확인</h1>
+<p>시험용 화면입니다. 실제 Google 로그인이나 회원 생성은 실행하지 않습니다.</p>
+<section aria-labelledby="ageTitle"><h2 id="ageTitle">만 14세 이상인가요?</h2>
+<p>회원 서비스는 만 14세 이상을 대상으로 합니다. 만 14세 미만도 비회원 일반 검색을 이용할 수 있습니다.</p>
+<form id="ageForm"><fieldset style="border:0;padding:0;margin:0"><legend>해당하는 항목을 선택해 주세요.</legend>
+<label><input type="radio" name="age" value="eligible">만 14세 이상입니다.</label>
+<label><input type="radio" name="age" value="under">만 14세 미만입니다.</label>
+</fieldset><button id="next" type="submit" class="primary" disabled>계속하기</button></form>
+<p id="status" role="status" aria-live="polite"></p>
+<div id="eligible" hidden><p>자기 확인이 완료되었습니다. 실제 연령이 검증된 것은 아닙니다.</p><button id="mock" type="button">가상 인증 진행</button><p id="mockStatus" role="status"></p></div>
+<button id="reset" type="button" hidden>다시 선택하기</button>
+<button id="search" type="button">일반 검색 계속하기</button>
+<p id="searchStatus" role="status" hidden>비회원 검색 이용 가능 (시제품 안내)</p>
+</section><p><small>생년월일·신분증·전화번호를 수집하지 않습니다. 자기 확인은 연령 증명이 아니며 실제 가입 전 검증 수단은 별도 결정이 필요합니다.</small></p>
+</main><script type="module">
+import {createAgeEntry} from './age-entry.mjs';
+const $=id=>document.getElementById(id);
+const radios=[...document.querySelectorAll('input[name=age]')];
+const gate=createAgeEntry(s=>{
+ $('ageForm').hidden=s.mode!=='select';
+ $('next').disabled=s.choice===null||s.mode!=='select';
+ $('eligible').hidden=s.mode!=='self-declared';
+ $('reset').hidden=s.mode==='select';
+ $('status').textContent=s.mode==='underage'?'현재 회원 가입 대상이 아닙니다. 일반 검색은 이용할 수 있습니다.':'';
+ $('mockStatus').textContent=s.mockStarted?'가상 인증 단계 도달 · 실제 인증 요청 없음':'';
+ if(s.choice===null)radios.forEach(r=>r.checked=false);
+});
+radios.forEach(r=>r.onchange=()=>gate.choose(r.value));
+$('ageForm').onsubmit=e=>{e.preventDefault();gate.confirm()};
+$('mock').onclick=()=>gate.beginMock();
+$('reset').onclick=()=>gate.reset();
+$('search').onclick=()=>{$('searchStatus').hidden=false;gate.reset()};
+gate.reset();
+</script></body></html>
