@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {createAgeEntry} from './age-entry.mjs';
+const states=[],gate=createAgeEntry(s=>states.push(s)),last=()=>states.at(-1);
+gate.reset();
+assert.equal(gate.beginMock(),false);assert.equal(gate.confirm(),false);
+for(const value of [true,14,'yes',null,{},'verified'])assert.equal(gate.choose(value),false);
+assert.equal(last().choice,null);
+gate.choose('under');assert.equal(gate.confirm(),true);assert.equal(last().mode,'underage');
+assert.equal(gate.beginMock(),false);assert.equal(gate.choose('eligible'),false);
+gate.reset();assert.deepEqual(last(),{mode:'select',choice:null,mockStarted:false});
+gate.choose('eligible');assert.equal(gate.confirm(),true);assert.equal(last().mode,'self-declared');
+assert.equal(gate.beginMock(),true);assert.equal(gate.beginMock(),false);
+assert.equal(last().mockStarted,true);assert.equal(gate.confirm(),false);
+gate.reset();assert.equal(gate.beginMock(),false);assert.equal(last().choice,null);
+console.log('PASS: explicit selection, underage refusal, untrusted input rejection, reset and single mock entry');
