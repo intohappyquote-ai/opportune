@@ -15,11 +15,21 @@ SOURCES=(
  ("terms.html","이용약관","docs/terms-of-service-draft-ko.md","4c93b7f2eb1e8af8e907fa799d5721d3646a0dfc"),
 )
 PIN="db66f2d2285e7267929aeeac5107b771cb609582"
+V2_SOURCES=(
+ ("privacy.html","개인정보처리방침","docs/privacy-policy-review-v2-ko.md","945f38be9f9feb5780af3d9c2ea66a6b49516ec8"),
+ ("terms.html","이용약관","docs/terms-of-service-review-v2-ko.md","d2c34c0319989f03b558e4957452d28ea13cf547"),
+)
+V2_PINS={
+ "privacy.html":"76995d0f501c238bb8de10fb9949d84e1e7526bd",
+ "terms.html":"90031406415430b768bc5d0f7c7c05d4907a84ef",
+}
 
 def git_blob(raw):
     return hashlib.sha1(("blob "+str(len(raw))+"\0").encode()+raw).hexdigest()
 
-def build(source,output):
+def build(source,output,revision='v1'):
+    if revision not in ('v1','v2'):
+        raise ValueError('Unknown review revision')
     source=Path(source).resolve()
     output=Path(output).resolve()
     if output.parent!=LAB or output.name!="policy-pages-review":
@@ -33,13 +43,13 @@ def build(source,output):
     module=importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     pages={}
-    manifest={"status":"review-only-not-approved","sourceCommit":PIN,"documents":{}}
-    for name,title,relative,blob in SOURCES:
+    manifest={"status":"review-only-not-approved","revision":revision,"rendererCommit":PIN,"documents":{}}
+    for name,title,relative,blob in (V2_SOURCES if revision=='v2' else SOURCES):
         raw=(source/relative).read_bytes()
         if git_blob(raw)!=blob:
             raise ValueError("Source draft changed: "+relative)
         digest=hashlib.sha256(raw).hexdigest()
-        manifest["documents"][name]={"source":relative,"sha256":digest}
+        manifest["documents"][name]={"source":relative,"sha256":digest,"gitBlob":blob,"sourceCommit":V2_PINS[name] if revision=="v2" else PIN}
         other="terms.html" if name=="privacy.html" else "privacy.html"
         other_title="이용약관" if name=="privacy.html" else "개인정보처리방침"
         body=module.render_markdown(raw.decode("utf-8"),name.split(".")[0])
@@ -50,7 +60,7 @@ def build(source,output):
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>OPPORTUNE | {escape(title)} 검토용</title><style>{module.CSS}</style></head>
 <body><header><div class="head"><span class="brand">OPPORTUNE</span><p>정식 게시 전 검토용</p></div></header><main>
-<aside class="notice"><strong>검토용 초안 · 정식 정책 아님</strong><p>아직 시행하지 않습니다. 이 문서는 가입 또는 동의를 처리하지 않습니다.</p></aside>
+<aside class="notice"><strong>검토용 초안 · 정식 정책 아님</strong><p>아직 시행하지 않습니다. 이 문서는 가입 또는 동의를 처리하지 않습니다. 시험용 동의 기록과도 연결되지 않습니다.</p></aside>
 <nav aria-label="문서 이동"><a href="../signup-preview.html">가입 미리보기로 돌아가기</a><a href="{other}">{other_title}</a></nav>
 <article>{body}<p class="source">검토 원문 SHA-256: {digest}</p></article>
 <footer>OPPORTUNE · 격리 검토 전용</footer></main></body></html>"""
@@ -63,5 +73,6 @@ def build(source,output):
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--source",required=True,type=Path)
+    parser.add_argument("--revision",choices=("v1","v2"),default="v1")
     args=parser.parse_args()
-    print(json.dumps(build(args.source,LAB/"policy-pages-review"),ensure_ascii=False))
+    print(json.dumps(build(args.source,LAB/"policy-pages-review",args.revision),ensure_ascii=False))
