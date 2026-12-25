@@ -11,7 +11,7 @@ try{
  const visible=async id=>page.locator('#'+id).waitFor({state:'visible'});
  const hidden=async id=>page.locator('#'+id).waitFor({state:'hidden'});
  const choose=async value=>{await page.locator('input[value='+value+']').check();await page.locator('#ageNext').click()};
- const auth=async()=>{await choose('eligible');await visible('authStep');await page.locator('#authNext').click()};
+ const auth=async()=>{await choose('eligible');await visible('authStep');assert.equal(await page.locator('#preTerms').isChecked(),false);assert.equal(await page.locator('#preNotice').isChecked(),false);assert.equal(await page.locator('#authNext').isDisabled(),true);await page.locator('#preTerms').check();assert.equal(await page.locator('#authNext').isDisabled(),true);await page.locator('#preNotice').check();assert.equal(await page.locator('#authNext').isEnabled(),true);await page.locator('#preNotice').uncheck();assert.equal(await page.locator('#authNext').isDisabled(),true);await page.locator('#preNotice').check();await page.locator('#authNext').click()};
  await visible('ageStep');
  assert.equal(await page.locator('#ageNext').isDisabled(),true);
  await choose('under');await hidden('authStep');await hidden('member');
