@@ -66,6 +66,9 @@ def package(root,dest):
         raise ValueError('Destination already exists; use a new empty path')
     if dest==root or dest in root.parents:
         raise ValueError('Destination must not replace source repository')
+    # Explicit hold on the isolated integration branch; absence is not approval.
+    if (root/'tests/open-signup-lab/DO_NOT_PACKAGE').exists():
+        raise ValueError('Isolated signup candidate is not approved for release')
     idx=read(root/'lite/index.json')
     cond=read(root/'lite/conditions-lite.json')
     legacy=read(root/'opportunities.json')
@@ -104,6 +107,16 @@ def package(root,dest):
             out=temp/name
             out.parent.mkdir(parents=True,exist_ok=True)
             shutil.copyfile(src,out)
+        # Inspect the copied public code before any SDK download or publishable output.
+        # Defense in depth for an accidentally cherry-picked fixture dependency.
+        blocked = ('fixture saved quota reached', 'fixture_accept_policy',
+                   'fixture_policy_current', 'open-signup-lab/', 'beta-invite-lab/',
+                   'Browser-side retry guard only.')
+        for name in files:
+            if name.endswith(('.mjs','.html')):
+                source=(temp/name).read_text(encoding='utf-8')
+                if any(marker in source for marker in blocked):
+                    raise ValueError('Unreviewed signup fixture code in public asset: '+name)
         if enabled:
             install_auth_sdk(temp/'web/vendor')
         # The app requests this optional feed. Leave it absent until approved.
