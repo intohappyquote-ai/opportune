@@ -1,0 +1,27 @@
+name: Isolated deletion audit boundary
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-deletion-audit.yml']
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: f7d29bff87bb40ae253a2f25bc8aa69d1b71f931
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Verify pinned fixture and handler; run Node tests
+        run: |
+          set -euo pipefail
+          test "$(git hash-object tests/open-signup-lab/deletion-audit-boundary.test.mjs)" = "0b44a5ccb756376f697a70e9c0731a6cac3c4a2a"
+          git fetch --no-tags --depth=1 origin 2374d2cc6410f871e3192284ebe7aacd1a177e31
+          git show 2374d2cc6410f871e3192284ebe7aacd1a177e31:supabase/functions/delete-account/handler.mjs > tests/open-signup-lab/pinned-delete-handler.mjs
+          test "$(git hash-object tests/open-signup-lab/pinned-delete-handler.mjs)" = "c7b532b9480f43097bfda8878d8c8fb8b910bbd0"
+          node --test tests/open-signup-lab/deletion-audit-boundary.test.mjs
