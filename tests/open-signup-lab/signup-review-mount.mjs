@@ -89,6 +89,11 @@ export function mountSignupReview(doc,login,existingLogin) {
  next.onclick=async()=>{
   if(!modal.open||next.disabled||next.hidden)return;
   if(step==='docs'&&checks.every(c=>c.checked)){
+   // Only a local test listener observes this; never include age or identity.
+   modal.dispatchEvent(new CustomEvent('fixture:review-complete',{detail:Object.freeze({
+    version:'terms-v2-notice-v4',terms:drafts[0][1],notice:drafts[1][1],
+    acceptTerms:checks[0].checked,ackNotice:checks[1].checked
+   })}));
    step='done';next.hidden=true;$('[data-docs]').hidden=true;
    heading('미리보기를 마쳤어요');
    status.textContent='현재 신규 가입은 준비 중이에요. 계정은 생성되지 않았어요.';return;
