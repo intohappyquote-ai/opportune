@@ -2,7 +2,7 @@ name: Isolated generated feed browser integration
 on:
   push:
     branches: [dev/isolated-final-integration-ci]
-    paths: ['.github/workflows/isolated-generated-feed-browser.yml','tests/homepage-search.test.mjs']
+    paths: ['index.html','web/unified-search.mjs','.github/workflows/isolated-generated-feed-browser.yml','tests/homepage-search.test.mjs']
 permissions:
   contents: read
 jobs:

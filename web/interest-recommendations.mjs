@@ -67,10 +67,10 @@ export function interestRecommendations(rows,selected,assess){
   const available=['open','always','none'].includes(period);
   const regionUnknown=a.regionUnknown===true||
     (a.regionKind!=null&&!['match','related'].includes(a.regionKind));
-  out.push({row,...evidence,period,regionUnknown,
+  out.push({row,...evidence,period,regionUnknown,matchRank:a.matchRank,
             priority:available?2:period==='upcoming'?1:0});
  }
- return out.sort((a,b)=>b.priority-a.priority||Number(a.regionUnknown)-Number(b.regionUnknown)||b.score-a.score||
+ return out.sort((a,b)=>b.priority-a.priority||Number(a.regionUnknown)-Number(b.regionUnknown)||b.matchRank-a.matchRank||b.score-a.score||
   String(a.row['서비스명']).localeCompare(String(b.row['서비스명']),'ko')||
   String(a.row['서비스ID']).localeCompare(String(b.row['서비스ID'])));
 }

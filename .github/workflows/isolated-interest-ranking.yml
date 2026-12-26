@@ -1,0 +1,18 @@
+name: Isolated interest ranking regression
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['web/interest-recommendations.mjs','tests/interest-recommendations.test.mjs','.github/workflows/isolated-interest-ranking.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: node tests/interest-recommendations.test.mjs
