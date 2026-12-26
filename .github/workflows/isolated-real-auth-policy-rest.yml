@@ -12,13 +12,13 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 4885398b976e826ebbedacd7fafc9722d68d2443
+          ref: ed69d65181225029dabc38a67357b8e1c8302f3d
           persist-credentials: false
       - name: Verify exact isolated fixture and run actual JWT data API test
         run: |
           set -euo pipefail
-          test "$(git hash-object tests/open-signup-lab/real-auth-policy-rest.sh)" = "54cdda33d68710f96d08c4edb47e6f69274a0b18"
-          test "$(git hash-object tests/open-signup-lab/real-auth-policy-rest.py)" = "637e3c1d017d526b64c8410cce99abb1309aafce"
+          test "$(git hash-object tests/open-signup-lab/real-auth-policy-rest.sh)" = "095931aa58466c533a052f3e0224ed646c4dd9c4"
+          test "$(git hash-object tests/open-signup-lab/real-auth-policy-rest.py)" = "5cc130065391e4a0dbb58478770b31a8f98c218d"
           test "$(git hash-object supabase/migrations/202612210001_saved_opportunities.sql)" = "6d07a3fb99b5f8376a08ed0b50816b5fc6f11b87"
           test "$(git hash-object supabase/migrations/202612220001_account_interests.sql)" = "457343dc15dd388e17968587a8bc80b1832b51e6"
           test "$(git hash-object supabase/migrations/202612220003_account_profile.sql)" = "4f843e07f7f51ad2ac10d25a08018c8d48e003ab"
