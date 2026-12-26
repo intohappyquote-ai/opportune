@@ -96,3 +96,7 @@
 ## 2026-12-26 감사 결과 및 미승인 배포 차단 강화
 - 실제 PostgreSQL 17/pgAudit 17.2 격리 시험 성공: https://github.com/intohappyquote-ai/opportune/actions/runs/51878491420. 일반 역할의 설정 변경 거절, 직접 조회/롤백 기록, SQL/관계/역할/접속지 기록 확인. 반환값 미기록, 공유 역할 귀속 한계, SQL 리터럴 잔존, superuser 우회 가능 확인. 관리형 Supabase(이전 화면 default_version 17.1), 독립 보존 및 실제 작업자 귀속 미검증. 감사 저장소 선택/비용/운영 변경 보류.
 - 전체 UI 통합 이후 추가된 mountHeldExport/mountHeldPolicy/held-write-blocked 등 미승인 코드 식별자를 기존 정적 패키저 차단 목록에 추가. 브랜치 hold 표시가 누락되고 일부 파일만 반영되는 경우에도 시험용 UI/API가 패키지화되지 않도록 보강. 실제 후보 index.html/account.mjs 각각을 복사한 오프라인 시험, 인증 활성 설정에서도 SDK 다운로드 전 차단 및 기존 패키지 보존 검증 추가. 문자열 검사와 기존 hold는 방어 계층이며 임의 변조나 모든 배포 경로에 대한 완전한 보안 보증은 아니다. 운영 배포/병합 및 hold 제거 금지. 새 CI 확인 전 성공 표시 금지.
+
+## 2026-12-26 운영 인수인계 및 권리 행사
+- 배포 차단 강화 CI 51878760427 성공: 일반/최적화 모드 각 29개 통과. https://github.com/intohappyquote-ai/opportune/actions/runs/51878760427
+- 기존 #18 상태 모델을 고정 재사용한 합성 권리 요청 triage 및 운영 인수인계 검토안 추가. 최초 시각·중복 검토·이벤트 이력·통지 실패·내부 목표 경보 검사. 운영 저장소/본인확인/메일/감사/법정 처리기한은 미검증. 새 시험 통과 전 완료 표시 금지.
