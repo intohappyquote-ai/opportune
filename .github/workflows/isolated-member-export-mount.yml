@@ -1,0 +1,39 @@
+name: Isolated My Page export mount
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-member-export-mount.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 0e0f3da69e37b0f6a2837d0741aec7920fd73b3a
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Verify held integration and existing account tests
+        run: |
+          set -euo pipefail
+          test "$(git hash-object web/account.mjs)" = "1501f6d8641644deeed4f36715d1e9475430cb83"
+          test "$(git hash-object index.html)" = "ef71f91478ac716730edfd4f764336a1aab3d139"
+          test "$(git hash-object tests/open-signup-lab/member-export-client.mjs)" = "95bae5d7772f792956c13b60b4ca334507e00d15"
+          test "$(git hash-object tests/open-signup-lab/member-export-mount.mjs)" = "ae3d3cb650d820df7c58c2ca151cd2044f8de6a1"
+          test "$(git hash-object tests/open-signup-lab/member-export-mount.test.mjs)" = "2a01533f795f196501d2554ca2c37c1d7e70dd83"
+          test "$(git hash-object tests/open-signup-lab/member-export-mount-harness.fixture.mjs)" = "b144c0affbe6ba4ca014003c26606c5e51d747a9"
+          test -f tests/open-signup-lab/DO_NOT_PACKAGE
+          node --test tests/account.test.mjs tests/open-signup-lab/auth-retry.test.mjs tests/open-signup-lab/oauth-return.test.mjs
+          npm install --ignore-scripts --no-save --no-package-lock playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Test actual My Page privacy markup and account lifecycle
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory . >/tmp/member-export-mount.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8766/index.html >/dev/null && break; sleep 1; done
+          node tests/open-signup-lab/member-export-mount.test.mjs
