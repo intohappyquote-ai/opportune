@@ -52,14 +52,31 @@ def main():
     p.add_argument("--publish", action="store_true")
     p.add_argument("--registry", default="schemas/source-reuse-registry.json")
     a = p.parse_args()
-    result = build(*(json.loads(Path(x).read_text(encoding="utf-8")) for x in (a.input, a.hybrid)), publish=a.publish, registry=json.loads(Path(a.registry).read_text(encoding="utf-8")) if a.publish else None)
-    dest = Path(a.output)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=dest.parent, delete=False) as f:
-        tmp = f.name
-        json.dump(result, f, ensure_ascii=False, separators=(",", ":"))
-    os.replace(tmp, dest)
-    print("Search index:", result["totalCount"], "excluded:", result["excludedCount"])
+    dest = Path(a.output).resolve()
+    # Never place internal raw content into a publication directory.
+    if not a.publish and "publication" in dest.parts:
+        raise SystemExit("Internal search index cannot enter publication directory")
+    tmp = None
+    try:
+        registry = json.loads(Path(a.registry).read_text(encoding="utf-8")) if a.publish else None
+        result = build(*(json.loads(Path(x).read_text(encoding="utf-8")) for x in (a.input, a.hybrid)), publish=a.publish, registry=registry)
+        if a.publish:
+            # In-memory metadata projection is not authorization to write a public feed.
+            # Reject the entire output on an unapproved included source; preserve prior output.
+            sources = {r["source"]["key"] for r in result["data"]}
+            if not sources or any(registry["sources"].get(key, {}).get("deploymentStatus") != "approved" for key in sources):
+                raise ValueError("Publication deployment not approved or no eligible records")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=dest.parent, delete=False) as f:
+            tmp = f.name
+            json.dump(result, f, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        os.replace(tmp, dest)
+        print("Search index:", result["totalCount"], "excluded:", result["excludedCount"])
+    except Exception:
+        raise SystemExit("Search index build blocked or failed; no raw data logged")
+    finally:
+        if tmp and os.path.exists(tmp):
+            os.unlink(tmp)
 
 if __name__ == "__main__":
     main()

@@ -112,3 +112,7 @@
 ## 2026-12-26 외부 공고 검토 및 중복 검사의 격리 통합
 - 검색·추천·회원 통합 CI 51880053361 성공: https://github.com/intohappyquote-ai/opportune/actions/runs/51880053361. 신규 검색/추천 단위 및 기존 계정, 모바일 브라우저, 전체 회원 화면 통과. 운영 배포 증거 아님.
 - #23(7216df0a39e0eefe81e4e78fb9bc8dea5c280a73) 출처·라이선스 검증 코드/테스트 3개, #24(1faf6f32da12762987405c7d3e500df4b96de612) 중복 후보 및 검토 코드/테스트 3개, #27(16678f323828c3f08d8a517320a89c8c7f5a9c64) 패키지 시험 1개를 기존 파일 SHA와 출처 SHA를 확인해 통합. 실제 출처 레지스트리·승인 상태, 데이터, 자동 수집 workflow, 운영 설정 변경 없음. 새 공고 공개 또는 중복 삭제/그룹 승인 없음. 격리 오프라인 시험 결과 확인 전 통과 표기 금지. DO_NOT_PACKAGE 유지.
+
+## 2026-12-26 외부 데이터 통합 결과와 공통 인덱스 배포 경계
+- CI 51880294398 성공: 이용 조건 14, 중복 25(일반/최적화), 패키지 29(일반/최적화). https://github.com/intohappyquote-ai/opportune/actions/runs/51880294398
+- 공통 build-unified-search.py CLI는 기존 K-Startup 전용 CLI와 달리 deploymentStatus를 검사하지 않았음. 메모리 내 메타데이터 검토와 파일 공개 생성 분리: CLI --publish에서 포함 출처마다 별도 배포 승인 확인, 빈 공개 결과 차단, 실패 시 기존 파일 보존 및 임시 파일 정리, 내부 모드의 publication 경로 출력 금지. 임시 합성 레지스트리로 정상/거절 검증, 실제 레지스트리는 변경하지 않는다. 모든 파일 경로/직접 배포를 통제하는 장치가 아니며 운영 패키저와 DO_NOT_PACKAGE 유지. 실제 Youth 이용 조건은 미확정, K-Startup deploymentStatus=pending 유지. 테스트 결과 확인 전 성공 표시 금지.

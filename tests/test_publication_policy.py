@@ -108,6 +108,56 @@ class PolicyTests(unittest.TestCase):
             self.assertNotEqual(blocked.returncode,0)
             self.assertFalse(out.exists())
             self.assertFalse(report.exists())
+    def test_unified_cli_separate_deployment_gate_and_prior_output(self):
+        self.approve()
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            source,hybrid,registry,out=(root/name for name in ('input.json','hybrid.json','registry.json','publication/index.json'))
+            source.write_text(json.dumps({'data':[self.row]}),encoding='utf8')
+            hybrid.write_text(json.dumps(HYBRID),encoding='utf8')
+            out.parent.mkdir()
+            prior=b'prior reviewed output'
+            out.write_bytes(prior)
+            cmd=[sys.executable,str(ROOT/'scripts/build-unified-search.py'),'--input',str(source),
+                 '--hybrid',str(hybrid),'--registry',str(registry),'--output',str(out)]
+            for state in ('pending',None,True,'APPROVED'):
+                with self.subTest(state=state):
+                    self.registry['sources']['kstartup']['deploymentStatus']=state
+                    registry.write_text(json.dumps(self.registry),encoding='utf8')
+                    blocked=subprocess.run(cmd+['--publish'],capture_output=True,text=True)
+                    self.assertNotEqual(blocked.returncode,0)
+                    self.assertEqual(out.read_bytes(),prior)
+                    self.assertNotIn('unreviewed body',blocked.stderr)
+            self.registry['sources']['kstartup']['deploymentStatus']='approved'
+            registry.write_text(json.dumps(self.registry),encoding='utf8')
+            blocked=subprocess.run(cmd,capture_output=True,text=True)
+            self.assertNotEqual(blocked.returncode,0)
+            self.assertEqual(out.read_bytes(),prior)
+            # Synthetic approved registry only. No real publication file.
+            subprocess.run(cmd+['--publish'],capture_output=True,text=True,check=True)
+            projected=json.loads(out.read_text(encoding='utf8'))
+            self.assertEqual(projected['totalCount'],1)
+            self.assertIsNone(projected['data'][0]['summary'])
+            self.assertEqual(projected['mode'],'publication')
+            approved=out.read_bytes()
+            self.row['source']['reuseStatus']='restricted'
+            source.write_text(json.dumps({'data':[self.row]}),encoding='utf8')
+            self.assertNotEqual(subprocess.run(cmd+['--publish'],capture_output=True).returncode,0)
+            self.assertEqual(out.read_bytes(),approved)
+            self.assertEqual(list(out.parent.iterdir()),[out])
+
+    def test_unified_cli_internal_experiment_still_available(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            source,hybrid,out=(root/name for name in ('input.json','hybrid.json','experiment/index.json'))
+            source.write_text(json.dumps({'data':[self.row]}),encoding='utf8')
+            hybrid.write_text(json.dumps(HYBRID),encoding='utf8')
+            subprocess.run([sys.executable,str(ROOT/'scripts/build-unified-search.py'),'--input',str(source),
+                            '--hybrid',str(hybrid),'--output',str(out)],capture_output=True,check=True)
+            result=json.loads(out.read_text(encoding='utf8'))
+            self.assertEqual(result['mode'],'internal')
+            self.assertEqual(result['data'][0]['summary'],'unreviewed body')
+
     def test_spoofed_link_blocked(self):
         self.approve()
         self.row['source']['url']='https://k-startup.go.kr.example.org/path'
