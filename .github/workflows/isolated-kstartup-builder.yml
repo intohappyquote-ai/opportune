@@ -1,0 +1,22 @@
+name: Isolated K-Startup builder to frontend
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-kstartup-builder.yml','tests/open-signup-lab/kstartup-builder*']
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          test -f tests/open-signup-lab/DO_NOT_PACKAGE
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          python3 tests/open-signup-lab/kstartup-builder.fixture.py "$tmp/feed.json"
+          node tests/open-signup-lab/kstartup-builder.test.mjs "$tmp/feed.json"
+          test ! -e publication/kstartup.json

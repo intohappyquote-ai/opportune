@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {adaptExternalIndex,loadExternalIndex} from '../../web/external-feed.mjs';
+const raw=await readFile(process.argv[2],'utf8'),doc=JSON.parse(raw);
+assert.ok(!raw.includes('private'));
+const rows=adaptExternalIndex(doc);
+assert.equal(rows.length,1);
+assert.equal(rows[0]['서비스ID'],'kstartup:123');
+assert.equal(rows[0]['서비스명'],'격리검증 창업 지원');
+assert.equal(rows[0]['신청기한'],'2026-12-01 ~ 2026-12-31');
+const loaded=await loadExternalIndex(async url=>{assert.equal(url,'./publication/kstartup.json');return {ok:true,json:async()=>doc}});
+assert.deepEqual(loaded,{rows,status:'ready'});
+console.log('PASS: actual Python metadata projection consumed by frontend adapter');
