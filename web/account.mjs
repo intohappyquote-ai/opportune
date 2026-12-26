@@ -16,8 +16,25 @@ export function classifySignInError(error){
  if(error?.status===429||error?.code==='over_request_rate_limit')return 'rate-limited';
  return null;
 }
-export function createAccountController(client,view,origin,{clock=()=>performance.now(),retryMs=30000}={}){
- let generation=0,busy=false,verifiedUser=null,retryAt=0;
+// URL callback errors are display hints only, never authentication/age evidence.
+export function classifyOAuthReturn(url,origin){
+ try{
+  const u=new URL(url);if(u.origin!==origin)return null;
+  const parts=[u.searchParams,new URLSearchParams(u.hash.slice(1))];
+  const codes=[];
+  for(const p of parts){
+   if(!p.has('error_code'))continue;
+   if(p.getAll('error_code').length!==1||p.getAll('error').length!==1||!p.get('error'))return null;
+   codes.push(p.get('error_code'));
+  }
+  if(!codes.length||codes.some(c=>c!==codes[0]))return null;
+  return classifySignInError({code:codes[0]});
+ }catch{return null}
+}
+export function createAccountController(client,view,origin,{clock=()=>performance.now(),retryMs=30000,initialReason=null}={}){
+ let generation=0,busy=false,verifiedUser=null;
+ let callbackReason=['signup-disabled','rate-limited'].includes(initialReason)?initialReason:null;
+ let retryAt=callbackReason==='rate-limited'?clock()+retryMs:0;
  const show=(status,user=null,reason=null)=>view({status,user,busy,...(reason?{reason}:{})});
  async function refresh(){
   const id=++generation;
@@ -25,18 +42,18 @@ export function createAccountController(client,view,origin,{clock=()=>performanc
    const {data:session,error:sessionError}=await client.auth.getSession();
    if(id!==generation)return;
    if(sessionError)throw sessionError;
-   if(!session?.session){verifiedUser=null;show('guest');return}
+   if(!session?.session){verifiedUser=null;show(callbackReason?'error':'guest',null,callbackReason);return}
    const {data,error}=await client.auth.getUser();
    if(id!==generation)return;
    if(error||!data?.user?.id)throw Error('Session verification failed');
    verifiedUser={id:data.user.id,email:typeof data.user.email==='string'?data.user.email:''};
-   show('signed-in',verifiedUser);
-  }catch{if(id===generation){verifiedUser=null;show('error')}}
+   callbackReason=null;retryAt=0;show('signed-in',verifiedUser);
+  }catch{if(id===generation){verifiedUser=null;show('error',null,callbackReason)}}
  }
  async function signIn(){
   if(busy||verifiedUser)return;
   if(clock()<retryAt){show('error',null,'rate-limited');return;}
-  busy=true;show('guest');
+  callbackReason=null;busy=true;show('guest');
   try{
    const {error}=await client.auth.signInWithOAuth(oauthOptions(origin));
    if(error)throw error;
@@ -203,6 +220,8 @@ export async function bootAccount(doc=document){
   const raw=await r.json();
   const config=raw.siteOrigin===location.origin&&testEntry(location.href,sessionStorage)?validateConfig(raw,location.origin):null;
   if(!config){status.textContent='회원 기능 테스트 중 · 일반 탐색은 로그인 없이 이용할 수 있습니다.';return}
+  // Capture known error codes before the SDK can consume the callback URL.
+  const initialReason=classifyOAuthReturn(location.href,location.origin);
   const createClient=await loadSdk();
   const client=createClient(config.projectUrl,config.publishableKey,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'opportune-auth-v1'}});
   sync=createSavedSync(client,state=>window.dispatchEvent(new CustomEvent('opportune:saved-state',{detail:state})));
@@ -250,7 +269,7 @@ export async function bootAccount(doc=document){
     checkStatus.textContent=deletionMessage(code);
    };
   }
-  const controller=createAccountController(client,paint,location.origin);
+  const controller=createAccountController(client,paint,location.origin,{initialReason});
   window.addEventListener('opportune:saved-reload',()=>{const pending=sync.reload();if(!pending)void controller.refresh()});
   login.onclick=()=>void controller.signIn();logout.onclick=()=>void controller.signOut();
   await controller.refresh();
