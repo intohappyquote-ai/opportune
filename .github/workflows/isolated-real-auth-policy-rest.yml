@@ -12,12 +12,12 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 9b74d263a206f3335f4b0b333cf9246cb5c3f149
+          ref: e4a4ef17ae183b3ff204fd2836421cc647b8b750
           persist-credentials: false
       - name: Verify exact isolated fixture and run actual JWT data API test
         run: |
           set -euo pipefail
-          test "$(git hash-object tests/open-signup-lab/real-auth-policy-rest.sh)" = "e5f314772853016b66ea1530fe73ea1860b0332b"
+          test "$(git hash-object tests/open-signup-lab/real-auth-policy-rest.sh)" = "8d1625092757795bed221c140b012fb859db46ad"
           test "$(git hash-object tests/open-signup-lab/real-auth-policy-rest.py)" = "0d0984c39a0cdca1a796394829a065f0e1fcf326"
           test "$(git hash-object supabase/migrations/202612210001_saved_opportunities.sql)" = "6d07a3fb99b5f8376a08ed0b50816b5fc6f11b87"
           test "$(git hash-object supabase/migrations/202612220001_account_interests.sql)" = "457343dc15dd388e17968587a8bc80b1832b51e6"
@@ -34,6 +34,8 @@ jobs:
           test "$(git hash-object tests/open-signup-lab/member-data-export.fixture.sql)" = "42d91588ba7056b3ff98c6ff99c120dd9f41c83e"
           test "$(git hash-object tests/open-signup-lab/real-auth-member-export.py)" = "8a797dc6cbf53b3fa865aeb681ba81b640c5cc56"
           python3 -m py_compile tests/open-signup-lab/real-auth-member-export.py
+          test "$(git hash-object tests/open-signup-lab/member-export-client.mjs)" = "95bae5d7772f792956c13b60b4ca334507e00d15"
+          test "$(git hash-object tests/open-signup-lab/real-auth-member-export-client.test.mjs)" = "a8a3984f005df02cfb49699865e43d31c98de571"
           bash -n tests/open-signup-lab/real-auth-policy-rest.sh
           python3 -m py_compile tests/open-signup-lab/real-auth-policy-rest.py
           bash tests/open-signup-lab/real-auth-policy-rest.sh
