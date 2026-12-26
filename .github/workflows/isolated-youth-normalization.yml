@@ -1,0 +1,21 @@
+name: Isolated Youth normalization integration
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-youth-normalization.yml','tests/open-signup-lab/youth-normalization.test.py']
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install jsonschema==4.25.1
+      - run: |
+          test -f tests/open-signup-lab/DO_NOT_PACKAGE
+          python3 tests/open-signup-lab/youth-normalization.test.py
