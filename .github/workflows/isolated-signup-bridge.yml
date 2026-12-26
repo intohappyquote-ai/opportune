@@ -1,0 +1,49 @@
+name: Isolated mobile signup receipt bridge
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-signup-bridge.yml']
+permissions:
+  contents: read
+jobs:
+  bridge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: fixture_only
+          POSTGRES_DB: signup_bridge_fixture
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d signup_bridge_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 99d7c7d21d5526c923cc0912af5b0331c59bbb97
+          persist-credentials: false
+      - name: Prepare pinned browser and PostgreSQL client
+        run: |
+          test -f tests/open-signup-lab/DO_NOT_PACKAGE
+          node tests/open-signup-lab/beta-privacy-gates.test.mjs
+          npm install --ignore-scripts --no-save --no-package-lock playwright@1.58.2 pg@8.16.3
+          npx playwright install --only-shell chromium
+      - name: Exercise browser and synthetic signup transaction
+        env:
+          RUN_DISPOSABLE_BRIDGE: 'yes'
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8766 --bind 127.0.0.1 >/tmp/fixture-http.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --retry 8 --retry-connrefused -fsS http://127.0.0.1:8766/index.html >/dev/null
+          node tests/open-signup-lab/signup-review-page.test.mjs
+          node tests/open-signup-lab/signup-denial-page.test.mjs
+          node tests/open-signup-lab/full-member-page.test.mjs
+          git diff --exit-code
