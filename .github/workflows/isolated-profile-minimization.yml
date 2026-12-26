@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 1ef2ce6b3d78d09f2e44bdf1a05f6cdcb7738a6a
+          ref: cfa49024b93d51a5e202d17a811bf727701fc7c9
           persist-credentials: false
       - name: Check isolation and search source
         run: |
@@ -25,7 +25,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/browser"
           "$RUNNER_TEMP/browser/bin/pip" install playwright==1.56.0
           "$RUNNER_TEMP/browser/bin/playwright" install --only-shell chromium
-      - name: Test profile deletion and retry
+      - name: Test deletion, retry and new notices across Korean midnight
         run: '"$RUNNER_TEMP/browser/bin/python" tests/open-signup-lab/profile-delete-ui-test.py'
       - name: Run intercepted guest searches
         run: '"$RUNNER_TEMP/browser/bin/python" tests/open-signup-lab/guest-search-privacy-test.py'
