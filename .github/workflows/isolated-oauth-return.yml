@@ -1,0 +1,25 @@
+name: Isolated OAuth return handling
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-oauth-return.yml']
+permissions:
+  contents: read
+jobs:
+  node:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: a60195fbb818375e555ed8e1a693ffb701b499bf
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Verify pinned client and run account regressions
+        run: |
+          set -euo pipefail
+          test "$(git hash-object web/account.mjs)" = "b5d20e033e1fbc08768deb31fca7a9e9c7770ad0"
+          test "$(git hash-object tests/open-signup-lab/oauth-return.test.mjs)" = "0bfaa35eee76507765bf02422bdefd6bae334f96"
+          node --test tests/open-signup-lab/oauth-return.test.mjs tests/open-signup-lab/auth-retry.test.mjs tests/account.test.mjs
