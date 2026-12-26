@@ -35,6 +35,7 @@ export function createProfileSync(client,notify){
    else{const payload=normalizeProfile(p);delete payload.seen_through;result=await table.upsert({user_id:u,...payload},{onConflict:'user_id',defaultToNull:false})}
    if(result.error)throw Error('Write failed');
    const r=await read(u);if(!active(e,u))return false;
+   if(kind==='delete'&&r.exists)throw Error('Profile deletion not confirmed');
    value=r.value;exists=r.exists;return true;
   }catch{if(active(e,u)){mode='error';value=normalizeProfile();exists=false}return false}
   finally{if(active(e,u)){busy=false;emit()}}
