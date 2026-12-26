@@ -1,0 +1,63 @@
+name: Isolated signup denial page
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-signup-denial-page.yml']
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 63782ece5ca9c9c967ccd97d41f81861b8a8400f
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Verify exact held integration assets
+        run: |
+          set -euo pipefail
+          test -f tests/open-signup-lab/DO_NOT_PACKAGE
+          test "$(git hash-object web/unified-search.mjs)" = "9e99a44f89e69e77afeffe63ecbb3c99c1db9b6d"
+          test "$(git hash-object tests/unified-search.test.mjs)" = "82e436d661b2f02daf105d28b61d2e67c40b0e5d"
+          test "$(git hash-object tests/homepage-search.test.mjs)" = "f4d8df9d5a9011147cbf8b467189914c38b8bf45"
+          test "$(git hash-object web/interest-recommendations.mjs)" = "f3a89c5bcaaeae048281f98c7e3edee5eacb1f49"
+          test "$(git hash-object tests/interest-recommendations.test.mjs)" = "5a7e81e9e0091f41f4d16f7c15ee8abe82ab7cb4"
+          test "$(git hash-object web/account.mjs)" = "315c0e8896b92d2ddafa5f723c55ea623c79ba3b"
+          test "$(git hash-object index.html)" = "29dfee70209a346e32161577958cb38b1e95af93"
+          test "$(git hash-object web/account-profile.mjs)" = "7adad3da80698b9b6cb87a39661dc73ac774a250"
+      - name: Run search, recommendation and account regression
+        run: |
+          set -euo pipefail
+          node tests/unified-search.test.mjs
+          node tests/interest-recommendations.test.mjs
+          node tests/opportunity-tracker.test.mjs
+          node --test tests/account.test.mjs tests/open-signup-lab/auth-retry.test.mjs tests/open-signup-lab/oauth-return.test.mjs
+          node tests/saved-sync.test.mjs
+          node tests/account-interests.test.mjs
+          node tests/account-profile.test.mjs
+      - name: Install pinned browser dependency
+        run: |
+          npm install --ignore-scripts --no-save --no-package-lock playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Search and member browser regression
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory . >/tmp/search-test.log 2>&1 &
+          a=$!
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory . >/tmp/member-test.log 2>&1 &
+          b=$!
+          trap 'kill "$a" "$b" 2>/dev/null || true' EXIT
+          for port in 8765 8766; do
+            for i in {1..20}; do curl -fsS "http://127.0.0.1:$port/index.html" >/dev/null && break; sleep 1; done
+            curl -fsS "http://127.0.0.1:$port/index.html" >/dev/null
+          done
+          node tests/open-signup-lab/signup-denial-page.test.mjs
+          node tests/homepage-search.test.mjs
+          node tests/open-signup-lab/member-export-mount.test.mjs
+          node tests/open-signup-lab/member-policy-mount.test.mjs
+          node tests/open-signup-lab/full-member-page.test.mjs
+
