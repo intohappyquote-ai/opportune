@@ -29,3 +29,11 @@
 - [모바일 후속 CI 51925753009](https://github.com/intohappyquote-ai/opportune/actions/runs/51925753009)에서 cfa49024 고정. 삭제 후 기준일 미설정 → 오늘까지 확인 0건 → 한국 시간 자정 경과 후 화면 재진입 1건 → 해당 공고 열기 → 다시 확인 0건 통과. 가상 인증·저장소와 등록일을 고정한 공고 사용. 백그라운드 갱신이나 외부 발송을 검증하지 않았다.
 - [개인정보 게시 점검 8건](beta-privacy-publication-review-ko.md)은 보류 유지. 운영자 승인된 보유 기준과 내부 처리 목표는 [결정 이력](legal-publication-decisions-ko.md)을 따른다. 일반 가입 개방과 방침 게시 승인은 분리한다.
 - 다음 운영 확인 우선순위는 기존 계정 로그인과 신규 가입 구분, 연령 확인 및 정책 동의 전 신규 계정 생성 차단이다. 실제 Auth·DB 변경 없이 먼저 적용 차이를 검토한다. 공급자 계약·로그와 이전 근거, 일반 회원 탈퇴 및 대체 권리 행사·감사 절차, 최종 문안·시행일, 공개·배포 승인은 미완료다.
+
+## 2026-12-26 기존 회원 로그인과 신규 생성의 경계
+
+- main의 web/account.mjs는 Google 로그인에서 곧바로 signInWithOAuth를 호출한다. 격리 후보에도 기본 부팅 시 mountHeldPreLogin은 주입되지 않는다. 로그인 후 저장을 제한하는 정책 검사는 최초 계정 생성을 막지 않는다. 테스트 진입 URL과 Google 계정 선택 화면은 회원 여부·연령·동의 증거가 아니다.
+- [운영 설정 기록](open-signup-auth-controls-ko.md)상 12월 25일 Supabase 신규 가입 허용은 ON이었다. 현시점 설정 및 실제 Google 테스트 대상 제한, 운영 Hook은 미확인이다. 승인 전까지 운영 변경 및 가입 개방 없음.
+- 기존 CI 로그 재확인. [Google 가입 제한](https://github.com/intohappyquote-ai/opportune/actions/runs/51870272475) 4건 및 [Google 생성 전 Hook](https://github.com/intohappyquote-ai/opportune/actions/runs/51871141874) 2건 성공. 로컬 Auth와 가상 Google 응답에서 신규 생성 거절과 기존 계정 ID 유지를 확인했다. 시험 Hook에는 신규 허용 경로가 없으며 실제 연령 증명이나 약관 동의를 검증하지 않는다.
+- 제한 베타 권고: 현행 신규 가입 허용 값을 읽고 ON인 경우 별도 운영자 승인 후 OFF 전환 검토. 신규 테스트 가입과 탈퇴 후 재가입도 중단되므로 적용 범위와 복원 여부를 운영자가 결정한다. [Supabase 설정 안내](https://supabase.com/docs/guides/auth/general-configuration). 공개 가입 재개 전에는 연령 확인 방식과 문서 버전별 동의 기록을 서버의 계정 생성 전 검증에 연결하고 실제 환경에서 확인한다.
+- [모바일 화면 CI 51926325105](https://github.com/intohappyquote-ai/opportune/actions/runs/51926325105) 63782ece 고정 성공. 가입 거절 해시가 홈 경로로 덮이는 오류를 수정했다. 쿼리·해시·일치·충돌 응답과 오류 세부 정보 제거, 비회원 탐색, 기존 가상 세션 복귀를 확인했다. 표시 변경은 가입 제어가 아니다.
