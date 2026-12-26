@@ -40,7 +40,17 @@ else:
 phase = sys.argv[1]
 if phase == "seed":
     status, data = call("/signup", MEMBER)
-    require(status == 200 and bool(data.get("access_token")), "fixture signup must succeed when enabled")
+    # Signup may return a user or a session depending on the server contract.
+    # Always prove actual login; do not treat a nominal success response as account creation.
+    def diagnostic(status, data):
+        code = data.get("error_code", data.get("code", "none"))
+        code = str(code)
+        if not code.isascii() or not all(c.isalnum() or c in "_-" for c in code) or len(code) > 64:
+            code = "redacted"
+        return f"HTTP {status}, code={code}"
+    require(status in (200, 201), "fixture signup failed: " + diagnostic(status, data))
+    status, data = call("/token?grant_type=password", MEMBER)
+    require(status == 200 and bool(data.get("access_token")), "seed login failed: " + diagnostic(status, data))
     print("PASS: real engine created one synthetic account before disabling signup")
 elif phase == "blocked":
     status, data = call("/signup", NEW)

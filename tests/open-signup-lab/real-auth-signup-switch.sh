@@ -35,7 +35,7 @@ start_auth() {
     -e GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated -e GOTRUE_JWT_EXP=3600 \
     -e GOTRUE_EXTERNAL_EMAIL_ENABLED=true -e GOTRUE_MAILER_AUTOCONFIRM=true \
     -e GOTRUE_EXTERNAL_PHONE_ENABLED=false -e GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED=false \
-    -e GOTRUE_DISABLE_SIGNUP="$1" supabase/gotrue:v2.199.0 >/dev/null
+    -e GOTRUE_DISABLE_SIGNUP="$1" supabase/gotrue@sha256:85c8323c05854ba911a8b2968c513e7e1b4cf7ebf75a30124ae923e7127cf01f >/dev/null
 }
 check() {
   docker run --rm -i --network "$network" python:3.12-slim python - "$1" < tests/open-signup-lab/real-auth-signup-switch.py
