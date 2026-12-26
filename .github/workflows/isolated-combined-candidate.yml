@@ -1,0 +1,98 @@
+name: Isolated combined candidate
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-combined-candidate.yml']
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 831a18aa930c3f48ad7c6be70360c4de280fe0c3
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Verify exact held integration assets
+        run: |
+          set -euo pipefail
+          test -f tests/open-signup-lab/DO_NOT_PACKAGE
+          test "$(git hash-object web/unified-search.mjs)" = "71f5446c9054d9a8aedf6042dd86f12cdfd973cf"
+          test "$(git hash-object tests/unified-search.test.mjs)" = "9f44fcf0248f2cb87a70f68660d116d2e2cbe125"
+          test "$(git hash-object tests/homepage-search.test.mjs)" = "991272804ce951f672359b1d267f152bfb9467ba"
+          test "$(git hash-object web/interest-recommendations.mjs)" = "060d45f7885ab16ef76a7f6286b0088ace69fcf9"
+          test "$(git hash-object tests/interest-recommendations.test.mjs)" = "c99896ba89229af3c80c4578732a87fdd6ac8d85"
+          test "$(git hash-object web/account.mjs)" = "e766e6eef2059f0b24d295471400073e1eb01edb"
+          test "$(git hash-object index.html)" = "ec95b2e916ad4db761ac4d66fa84f12e57157732"
+      - name: Run search, recommendation and account regression
+        run: |
+          set -euo pipefail
+          node tests/unified-search.test.mjs
+          node tests/interest-recommendations.test.mjs
+          node tests/opportunity-tracker.test.mjs
+          node --test tests/account.test.mjs tests/open-signup-lab/auth-retry.test.mjs tests/open-signup-lab/oauth-return.test.mjs
+          node tests/saved-sync.test.mjs
+          node tests/account-interests.test.mjs
+          node tests/account-profile.test.mjs
+      - name: Install pinned browser dependency
+        run: |
+          npm install --ignore-scripts --no-save --no-package-lock playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Search and member browser regression
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory . >/tmp/search-test.log 2>&1 &
+          a=$!
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory . >/tmp/member-test.log 2>&1 &
+          b=$!
+          trap 'kill "$a" "$b" 2>/dev/null || true' EXIT
+          for port in 8765 8766; do
+            for i in {1..20}; do curl -fsS "http://127.0.0.1:$port/index.html" >/dev/null && break; sleep 1; done
+            curl -fsS "http://127.0.0.1:$port/index.html" >/dev/null
+          done
+          node tests/homepage-search.test.mjs
+          node tests/open-signup-lab/member-export-mount.test.mjs
+          node tests/open-signup-lab/member-policy-mount.test.mjs
+          node tests/open-signup-lab/full-member-page.test.mjs
+
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 831a18aa930c3f48ad7c6be70360c4de280fe0c3
+          persist-credentials: false
+      - name: Verify integrated source and package assets
+        run: |
+          set -euo pipefail
+          test -f tests/open-signup-lab/DO_NOT_PACKAGE
+          test "$(git hash-object scripts/build-unified-search.py)" = "1aef83ea1d624aa53b223342b7e60c984db99990"
+          test "$(git hash-object schemas/source-reuse-registry.json)" = "1e001eba8eae62a2489b8813ee26e75b7f4fb889"
+          test "$(git hash-object scripts/build-kstartup-feed.py)" = "a2d25c6fba42ec29c777e7ed9a70e2bbc6e26555"
+          test "$(git hash-object scripts/publication-policy.py)" = "c14a8bf41b91c4ab9e79734b07fa2ba3e8eb4516"
+          test "$(git hash-object tests/test_publication_policy.py)" = "babe581d0103952b450082b8959708cf9864a8d4"
+          test "$(git hash-object scripts/find-duplicates.py)" = "ffb53df9d0343d7e6b22a4dfaf915cc7f1eb41f8"
+          test "$(git hash-object scripts/group-opportunities.py)" = "c7ce17d1ecd1739016f70114799c1499a6b1b4b9"
+          test "$(git hash-object tests/test_duplicate_review.py)" = "fd2951c3652b24f9a6918564b17d14846bc62b3b"
+          test "$(git hash-object tests/test_package_static_site.py)" = "26bdb59a86f9f43d73ff5bb1b301b6578cbd0a21"
+      - name: Offline source rights, duplicate review and package regression
+        run: |
+          set -euo pipefail
+          python3 tests/test_publication_policy.py
+          python3 -O tests/test_publication_policy.py
+          python3 tests/test_kstartup_feed.py
+          python3 tests/test_duplicate_review.py
+          python3 -O tests/test_duplicate_review.py
+          python3 tests/open-signup-lab/release-hold-test.py
+          python3 -O tests/open-signup-lab/release-hold-test.py
+          if python3 scripts/package-static-site.py --output /tmp/opportune-forbidden-release >/tmp/opportune-hold.log 2>&1; then
+            echo 'isolated branch was packaged'; exit 1
+          fi
+          grep -q 'Isolated signup candidate is not approved for release' /tmp/opportune-hold.log
+          test ! -e /tmp/opportune-forbidden-release
+          git diff --exit-code
