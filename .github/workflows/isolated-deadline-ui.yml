@@ -1,0 +1,29 @@
+name: Isolated deadline UI
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-deadline-ui.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: |
+          test -f tests/open-signup-lab/DO_NOT_PACKAGE
+          node tests/opportunity-tracker.test.mjs
+          node tests/open-signup-lab/deadline-ui.test.mjs
+      - run: |
+          npm install --ignore-scripts --no-save --no-package-lock playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8766 --bind 127.0.0.1 >/tmp/member-test.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8766/index.html >/dev/null && break; sleep 1; done
+          node tests/open-signup-lab/full-member-page.test.mjs
