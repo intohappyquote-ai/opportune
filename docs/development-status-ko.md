@@ -37,3 +37,11 @@
 - 기존 CI 로그 재확인. [Google 가입 제한](https://github.com/intohappyquote-ai/opportune/actions/runs/51870272475) 4건 및 [Google 생성 전 Hook](https://github.com/intohappyquote-ai/opportune/actions/runs/51871141874) 2건 성공. 로컬 Auth와 가상 Google 응답에서 신규 생성 거절과 기존 계정 ID 유지를 확인했다. 시험 Hook에는 신규 허용 경로가 없으며 실제 연령 증명이나 약관 동의를 검증하지 않는다.
 - 제한 베타 권고: 현행 신규 가입 허용 값을 읽고 ON인 경우 별도 운영자 승인 후 OFF 전환 검토. 신규 테스트 가입과 탈퇴 후 재가입도 중단되므로 적용 범위와 복원 여부를 운영자가 결정한다. [Supabase 설정 안내](https://supabase.com/docs/guides/auth/general-configuration). 공개 가입 재개 전에는 연령 확인 방식과 문서 버전별 동의 기록을 서버의 계정 생성 전 검증에 연결하고 실제 환경에서 확인한다.
 - [모바일 화면 CI 51926325105](https://github.com/intohappyquote-ai/opportune/actions/runs/51926325105) 63782ece 고정 성공. 가입 거절 해시가 홈 경로로 덮이는 오류를 수정했다. 쿼리·해시·일치·충돌 응답과 오류 세부 정보 제거, 비회원 탐색, 기존 가상 세션 복귀를 확인했다. 표시 변경은 가입 제어가 아니다.
+
+## 2026-12-26 로그인과 가입 미리보기의 분리
+
+[모바일 통합 검증 51926776429](https://github.com/intohappyquote-ai/opportune/actions/runs/51926776429) · 741d4b1a 고정 성공. 실제 index.html 및 계정 모듈에 가상 인증을 주입하는 로컬 테스트에서만 [가입 미리보기](../tests/open-signup-lab/signup-review-mount.mjs)를 연결했다. 운영 화면 및 실제 Auth 설정은 변경하지 않았다.
+
+- 만 14세 미만 선택 시 검토 문서를 요청하지 않는다. 이상 선택 시 이용약관 v2와 개인정보처리방침 v4 원문 해시를 대조한다. 변경된 문서는 진행을 막고, 두 항목은 각각 선택한다. 창 닫기 및 계정 전환 시 선택을 초기화한다.
+- [전체 페이지 시험](../tests/open-signup-lab/signup-review-page.test.mjs)에서 신규 미리보기의 OAuth 호출 0회, 기존 회원 버튼에서만 가상 로그인 호출, 비회원 검색과 회원 권리 기능 회귀 검증 완료. 가입 미리보기는 실제 연령 증명·동의 기록·계정 생성 기능을 포함하지 않는다.
+- 제한 베타 유지. 실제 기존 회원 경로의 신규 생성 방지는 운영 서버 설정에 달려 있다. 가입 공개 전 운영 설정 확인, 연령 확인 수단과 동의 기록 방식 결정, 계정 생성 전 서버 검증 및 최종 문안 승인 필요.
