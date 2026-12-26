@@ -83,6 +83,13 @@ try {
   // Force a new document load; changing only the fragment does not refetch the feed.
   await page.goto('http://127.0.0.1:8765/index.html?feed='+encodeURIComponent(String(++feedScenario))+'#explore');
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('4건'));
+  await page.locator('#sourceFilter').selectOption('kstartup');
+  assert.equal(await page.locator('#results article').count(),1);
+  await page.locator('#sourceFilter').selectOption('gov24');
+  assert.equal(await page.locator('#results article').count(),3);
+  await page.locator('#filterResetTop').click();
+  assert.equal(await page.locator('#sourceFilter').inputValue(),'');
+  assert.equal(await page.locator('#results article').count(),4);
   await page.locator('#q').fill('창업');
   await page.waitForFunction(title=>document.querySelector('#results h2')?.textContent===title,feed.data[0].title);
   assert.equal(await page.locator('#results article').count(),1);
