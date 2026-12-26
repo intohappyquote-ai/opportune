@@ -131,3 +131,10 @@ if(benchFailures.length){
  check("mixed comma and number",JSON.stringify(queryTerms("청년,1,000,월세"))===JSON.stringify(["청년","1000","월세"]));commaPassed++;
  check("legacy comma query across distinct fields",scoreFields(legacySearchFields({"서비스명":"청년 임차료 지원","소관기관명":"경주시"}),compileTerms("경주,월세,청년")).score>0);commaPassed++;
  console.log("Comma boundary regression checks passed:",commaPassed);
+
+{
+ const {compileTerms,scoreFields}=await import('../web/unified-search.mjs');
+ const fields=[['청년월세지원',12]];
+ if(scoreFields(fields,compileTerms('월세 임차료')).score!==scoreFields(fields,compileTerms('월세')).score)throw Error('Synonym repetition inflated relevance');
+ if(compileTerms('월세 임차료 청년').length!==2)throw Error('Independent constraint lost');
+}

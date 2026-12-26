@@ -66,7 +66,12 @@ function queryTerms(query) {
 
 // Shared with the existing GOV24 page; keep the region and profile filters there.
 function compileTerms(query) {
-  return queryTerms(query).map(w => ({w, alt:(groups.find(g=>g.includes(w))??[]).filter(a=>a!==w)}));
+  const seen=new Set();
+  return queryTerms(query).filter(w=>{
+    const key=groups.find(g=>g.includes(w))?.[0]??w;
+    if(seen.has(key))return false;
+    seen.add(key);return true;
+  }).map(w => ({w, alt:(groups.find(g=>g.includes(w))??[]).filter(a=>a!==w)}));
 }
 function scoreFields(fields, terms) {
   let score=0;
