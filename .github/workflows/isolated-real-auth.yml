@@ -12,13 +12,14 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: fdace4473c12f3ee6de85331dd130b748e770370
+          ref: be2feff2c7978339b6eeef6bd261ed6b9b478e41
           persist-credentials: false
       - name: Verify exact test files and exercise local Auth engine
         run: |
           set -euo pipefail
-          test "$(git hash-object tests/open-signup-lab/real-auth-signup-switch.sh)" = "35a8ff44a2cd9ab6670119343615bfe0e0c49e76"
-          test "$(git hash-object tests/open-signup-lab/real-auth-signup-switch.py)" = "1540d999308783c69673122ab2b3009a5d2a498a"
+          test "$(git hash-object tests/open-signup-lab/real-auth-signup-switch.sh)" = "32cbc5df1b77d2f42a82222caa755300afddd4cb"
+          test "$(git hash-object tests/open-signup-lab/real-auth-signup-switch.py)" = "d42a2e2e7169deb05645b7af4f0739735024872c"
+          test "$(git hash-object tests/open-signup-lab/real-auth-age-deny-hook.sql)" = "3512c0cd72463ce9d9b5e83ee65180f3fa35c169"
           bash -n tests/open-signup-lab/real-auth-signup-switch.sh
           python3 -m py_compile tests/open-signup-lab/real-auth-signup-switch.py
           bash tests/open-signup-lab/real-auth-signup-switch.sh
