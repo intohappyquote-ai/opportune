@@ -1,0 +1,31 @@
+name: Isolated profile minimization
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-profile-minimization.yml']
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 1ef2ce6b3d78d09f2e44bdf1a05f6cdcb7738a6a
+          persist-credentials: false
+      - name: Check isolation and search source
+        run: |
+          test -f tests/open-signup-lab/DO_NOT_PACKAGE
+          node --test tests/open-signup-lab/profile-minimization.test.mjs
+          node tests/open-signup-lab/guest-search-source.test.mjs
+          node tests/open-signup-lab/beta-privacy-gates.test.mjs
+      - name: Prepare Chromium
+        run: |
+          python3 -m venv "$RUNNER_TEMP/browser"
+          "$RUNNER_TEMP/browser/bin/pip" install playwright==1.56.0
+          "$RUNNER_TEMP/browser/bin/playwright" install --only-shell chromium
+      - name: Test profile deletion and retry
+        run: '"$RUNNER_TEMP/browser/bin/python" tests/open-signup-lab/profile-delete-ui-test.py'
+      - name: Run intercepted guest searches
+        run: '"$RUNNER_TEMP/browser/bin/python" tests/open-signup-lab/guest-search-privacy-test.py'
