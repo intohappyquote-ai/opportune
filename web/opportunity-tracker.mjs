@@ -1,5 +1,5 @@
 // Saved-opportunity status is derived from the current snapshot, not a live alert.
-export const SAVED_FILTERS=['all','urgent','available','upcoming','unknown','closed'];
+export const SAVED_FILTERS=['all','urgent','available','upcoming','unknown','closed','deadline-today','deadline-next3','deadline-next7','deadline-later','deadline-unknown'];
 export function savedOverview(rows,saved,assess){
  const byId=new Map(rows.map(r=>[r['서비스ID'],r]));
  const items=[],missing=[];
@@ -23,6 +23,7 @@ export function savedOverview(rows,saved,assess){
 }
 export function filterSaved(overview,filter){
  if(!SAVED_FILTERS.includes(filter))throw Error('Unknown saved filter');
+ if(filter.startsWith('deadline-'))return deadlineSummary(overview).buckets[filter.slice(9)];
  return overview.items.filter(x=>filter==='all'||(filter==='urgent'?x.urgent:filter==='available'?x.available:x.period===filter));
 }
 export function newlyRegistered(rows,seenThrough,today,registrationDay){

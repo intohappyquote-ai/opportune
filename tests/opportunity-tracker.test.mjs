@@ -29,3 +29,6 @@ assert.deepEqual(summary.buckets.next7.map(x=>x.row['서비스ID']),['j','b']);
 assert.equal(JSON.stringify(expanded),before);
 assert.deepEqual(deadlineSummary(savedOverview([],new Set(),x=>x)).counts,{today:0,next3:0,next7:0,later:0,unknown:0});
 console.log('Deadline summary checks: 6/6');
+
+for(const key of Object.keys(summary.buckets))assert.deepEqual(filterSaved(expanded,'deadline-'+key),summary.buckets[key]);
+console.log('Deadline filter checks: 5/5');
