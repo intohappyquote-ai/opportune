@@ -29,14 +29,15 @@ export function createPolicyController(transport,notify,policy=FIXTURE_POLICY){
  // Only fixed reviewed fixture metadata; actual text/hash verification is separate.
  const shown=Object.freeze({...policy});
  if(typeof shown.version!=='string'||!shown.version||![shown.termsDigest,shown.noticeDigest].every(x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x)))throw Error('invalid fixture policy');
- let epoch=0,owner=null,mode='guest',busy=false;
+ let epoch=0,owner=null,mode='guest',busy=false,previouslyReady=false;
  const emit=()=>notify({mode,busy,...(mode==='needs-confirmation'?{policy:shown}:{})});
  const active=(e,id)=>epoch===e&&owner===id;
  function clear(){
-  ++epoch;owner=null;mode='guest';busy=false;emit();
+  ++epoch;owner=null;mode='guest';busy=false;previouslyReady=false;emit();
  }
  async function connect(id){
   if(!id){clear();return;}
+  if(owner!==id)previouslyReady=false;
   const e=++epoch;owner=id;mode='checking';busy=true;emit();
   try{
    const s=await transport.session();
@@ -46,7 +47,8 @@ export function createPolicyController(transport,notify,policy=FIXTURE_POLICY){
    const again=await transport.session();
    if(!active(e,id))return;
    if(again?.id!==id||typeof current!=='boolean')throw Error('invalid response');
-   mode=current?'ready':'needs-confirmation';
+   if(current)previouslyReady=true;
+   mode=current?'ready':previouslyReady?'policy-outdated':'needs-confirmation';
   }catch{if(active(e,id))mode='error'}
   finally{if(active(e,id)){busy=false;emit()}}
  }
@@ -66,9 +68,15 @@ export function createPolicyController(transport,notify,policy=FIXTURE_POLICY){
    if(!active(e,id))return false;
    if(again?.id!==id)throw Error('account changed');
    mode=accepted===true&&current===true?'ready':'policy-outdated';
+   if(mode==='ready')previouslyReady=true;
    return mode==='ready';
   }catch{if(active(e,id))mode='error';return false}
   finally{if(active(e,id)){busy=false;emit()}}
  }
- return {connect,clear,confirm};
+ async function recheckAfterWriteFailure(id){
+  if(!id||owner!==id||busy||mode!=='ready')return false;
+  await connect(id);
+  return owner===id&&mode==='policy-outdated';
+ }
+ return {connect,clear,confirm,recheckAfterWriteFailure};
 }

@@ -32,5 +32,6 @@ export function mountMemberPolicy(doc,client,request){
  section.append(title,status,form,refresh);target.prepend(section);
  return {connect(id){owner=id||null;reset();if(owner)void ctl.connect(owner);else ctl.clear()},
  permitsWrite(id){return !!owner&&id===owner&&state.mode==='ready'&&!state.busy},
- explainBlocked(){if(owner){const panel=doc.getElementById('myPrivacyPanel');if(panel)panel.open=true;status.textContent='새 저장·수정 전 약관 확인이 필요합니다. 기존 정보 열람·삭제는 가능합니다.'}}};
+ recheckAfterWriteFailure(id){return id===owner?ctl.recheckAfterWriteFailure(id):Promise.resolve(false)},
+ explainBlocked(){if(owner){const panel=doc.getElementById('myPrivacyPanel');if(panel)panel.open=true;status.textContent=state.mode==='policy-outdated'?'약관이 변경되었습니다. 최신 검토 문서가 준비될 때까지 새 저장·수정은 제한됩니다. 기존 정보 열람·삭제는 가능합니다.':'새 저장·수정 전 약관 확인이 필요합니다. 기존 정보 열람·삭제는 가능합니다.'}}};
 }

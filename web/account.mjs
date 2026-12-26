@@ -200,14 +200,14 @@ export async function bootAccount(doc=document,{mountHeldExport=null,mountHeldPo
  const status=doc.getElementById('accountStatus'),login=doc.getElementById('googleSignIn'),
  logout=doc.getElementById('accountSignOut');
  const email=doc.getElementById('accountEmail');
- let heldExport=null,exportIdentity=null,heldPolicy=null,policyIdentity=null;
+ let heldExport=null,exportIdentity=null,heldPolicy=null,policyIdentity=null,policyEpoch=0;
  const heldPolicyRequested=typeof mountHeldPolicy==='function';
  const permitHeldWrite=()=>!heldPolicyRequested||heldPolicy?.permitsWrite(policyIdentity)===true;
  let sync=null,profileSync=null,checkPanel=null,checkButton=null,checkStatus=null,checkIdentity=null,checkEpoch=0,checking=false,deleteButton=null,deleteReady=false,deleting=false,confirmationDialog=null,confirming=false,uncertainUser=null;
  const paint=({status:state,user,busy,reason})=>{
   const nextIdentity=state==='signed-in'&&!busy?user.id:null;
   if(heldExport&&nextIdentity!==exportIdentity){exportIdentity=nextIdentity;heldExport.connect(nextIdentity);}
-  if(nextIdentity!==policyIdentity){policyIdentity=nextIdentity;heldPolicy?.connect(nextIdentity);}
+  if(nextIdentity!==policyIdentity){++policyEpoch;policyIdentity=nextIdentity;heldPolicy?.connect(nextIdentity);}
   if(nextIdentity!==checkIdentity){++checkEpoch;checkIdentity=nextIdentity;checking=false;deleteReady=false;confirmationDialog?.cancel();if(deleteButton)deleteButton.hidden=true;if(checkStatus)checkStatus.textContent='삭제 없이 서버 권한만 확인합니다.';}
   if(checkPanel){checkPanel.hidden=!checkIdentity;checkButton.disabled=!checkIdentity||checking||deleting||confirming||uncertainUser===checkIdentity;if(deleteButton)deleteButton.disabled=!checkIdentity||!deleteReady||checking||deleting||confirming||uncertainUser===checkIdentity;}
   window.dispatchEvent(new CustomEvent('opportune:account-state',{detail:{authenticated:state==='signed-in'&&!busy,identity:state==='signed-in'&&!busy?user.id:null}}));
@@ -235,13 +235,27 @@ export async function bootAccount(doc=document,{mountHeldExport=null,mountHeldPo
   sync=createSavedSync(client,state=>window.dispatchEvent(new CustomEvent('opportune:saved-state',{detail:state})));
   sync.clear('loading');
   profileSync=createProfileSync(client,state=>window.dispatchEvent(new CustomEvent('opportune:profile-state',{detail:state})));
+  // Recheck a rejected write, but never replay it or mislabel unrelated failures.
+  async function recoverHeldWrite(pending,kind,reload){
+   if(!heldPolicyRequested)return;
+   const id=policyIdentity,epoch=policyEpoch;
+   if(!id||await pending!==false||id!==policyIdentity||epoch!==policyEpoch)return;
+   const stale=await heldPolicy?.recheckAfterWriteFailure(id);
+   if(id!==policyIdentity||epoch!==policyEpoch||stale!==true)return;
+   window.dispatchEvent(new CustomEvent('opportune:held-write-blocked',{detail:{kind}}));
+   heldPolicy.explainBlocked();
+   // Existing self-service reads/deletes are allowed by the held server policy.
+   await reload();
+  }
   window.addEventListener('opportune:profile-write',e=>{
-   if(e.detail.kind==='delete'||permitHeldWrite())void profileSync.write(e.detail.value,e.detail.kind);
+   if(e.detail.kind==='delete')void profileSync.write(e.detail.value,e.detail.kind);
+   else if(permitHeldWrite()){const pending=profileSync.write(e.detail.value,e.detail.kind);void recoverHeldWrite(pending,'profile',()=>profileSync.reload());}
    else{heldPolicy?.explainBlocked();window.dispatchEvent(new CustomEvent('opportune:held-write-blocked',{detail:{kind:'profile'}}));}
   });
   window.addEventListener('opportune:profile-reload',()=>{const pending=profileSync.reload();if(!pending)void controller.refresh()});
   window.addEventListener('opportune:saved-change',e=>{
-   if(permitHeldWrite()||!e.detail.add?.length)void sync.change(e.detail.add,e.detail.remove);
+   if(!e.detail.add?.length)void sync.change(e.detail.add,e.detail.remove);
+   else if(permitHeldWrite()){const pending=sync.change(e.detail.add,e.detail.remove);void recoverHeldWrite(pending,'saved',()=>sync.reload());}
    else{heldPolicy?.explainBlocked();window.dispatchEvent(new CustomEvent('opportune:held-write-blocked',{detail:{kind:'saved'}}));if(e.detail.remove?.length)void sync.change([],e.detail.remove)}
   });
   if(deletionTestEntry(location.href,sessionStorage)){

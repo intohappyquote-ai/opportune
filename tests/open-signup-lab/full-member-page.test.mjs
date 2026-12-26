@@ -44,6 +44,25 @@ try{
  await nav('saved');await page.locator('#results article').first().waitFor();assert.equal(await page.locator('#results article').count(),1);
  await nav('profile');await el('profilePanel').evaluate(x=>x.open=true);await el('age').fill('21');await el('match').click();
  await el('view-personal').waitFor();assert.ok((await page.evaluate(()=>fixtureEvents)).includes('profile'));
+ // Policy rotation while a previously approved member is still on the site.
+ await page.evaluate(()=>fixtureRotatePolicy());
+ await nav('profile');await el('profilePanel').evaluate(x=>x.open=true);
+ await el('age').fill('22');await el('match').click();
+ await page.waitForFunction(()=>document.querySelector('#heldPolicyStatus').textContent.includes('약관이 변경되었습니다')&&!document.querySelector('#clearProfile').disabled);
+ assert.ok(await el('view-profile').isVisible());assert.ok(await el('heldPolicyTerms').isHidden());
+ assert.equal(await page.evaluate(()=>fixtureEvents.filter(x=>x==='profile-denied').length),1);
+ assert.equal(await page.evaluate(()=>fixtureEvents.filter(x=>x==='profile').length),1);
+ await el('heldPolicyRefresh').click();
+ await page.waitForFunction(()=>document.querySelector('#heldPolicyStatus').textContent.includes('정책이 변경되었습니다'));
+ assert.ok(await el('heldPolicyTerms').isHidden());
+ await el('heldExportConfirm').check();await el('heldExportDownload').click();
+ await page.waitForFunction(()=>fixtureEvents.filter(x=>x==='export').length===2);
+ await el('clearProfile').click();
+ await page.waitForFunction(()=>fixtureEvents.filter(x=>x==='profile-delete').length===2&&!document.querySelector('#clearProfile').disabled);
+ assert.ok(await el('view-profile').isVisible());
+ await nav('saved');await page.locator('#results article button').first().click();
+ await page.waitForFunction(()=>fixtureEvents.includes('save-delete')&&document.querySelector('#savedTotal').textContent==='0');
+ assert.ok(!(await page.evaluate(()=>fixtureEvents)).includes('stale-accept'));
  await page.evaluate(()=>fixtureSwitch('B'));await page.waitForFunction(()=>document.querySelector('#accountEmail').textContent==='fixture-B');
  await nav('saved');await page.waitForFunction(()=>document.querySelector('#savedTotal').textContent==='0');
  await nav('profile');await el('accountSignOut').click();await el('memberSettings').waitFor({state:'hidden'});await nav('explore');await page.locator('#results article').first().waitFor();
