@@ -221,13 +221,20 @@ export async function bootAccount(doc=document,{mountHeldExport=null,mountHeldPo
    'Google 로그인 테스트입니다. 로그인 후 저장 공고와 맞춤 탐색을 이용할 수 있습니다.';
  };
  try{
+  // Capture only the display hint before any asynchronous config or SDK work.
+  const initialReason=classifyOAuthReturn(location.href,location.origin);
+  const callback=new URL(location.href);
+  const fragment=new URLSearchParams(callback.hash.slice(1));
+  if((callback.searchParams.has('error')||fragment.has('error'))&&!callback.searchParams.has('code')){
+   for(const key of ['error','error_code','error_description','error_uri'])callback.searchParams.delete(key);
+   callback.hash='profile';
+   history.replaceState(history.state,'',callback);
+  }
   const r=await fetch(new URL('./auth-config.json',import.meta.url),{cache:'no-store',signal:AbortSignal.timeout(5000)});
   if(!r.ok)throw Error('Config unavailable');
   const raw=await r.json();
   const config=raw.siteOrigin===location.origin&&testEntry(location.href,sessionStorage)?validateConfig(raw,location.origin):null;
   if(!config){status.textContent='회원 기능 테스트 중 · 일반 탐색은 로그인 없이 이용할 수 있습니다.';return}
-  // Capture known error codes before the SDK can consume the callback URL.
-  const initialReason=classifyOAuthReturn(location.href,location.origin);
   const createClient=await loadSdk();
   const client=createClient(config.projectUrl,config.publishableKey,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'opportune-auth-v1'}});
   if(typeof mountHeldExport==='function')heldExport=mountHeldExport(doc,client);
