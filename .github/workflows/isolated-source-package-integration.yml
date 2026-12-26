@@ -12,15 +12,17 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 1c50e6ccb43d98d77ab18340590bbd915b2a6d8d
+          ref: 3f8e8d0dd51f1a31b66c5931cac9ecfaf9c58c06
           persist-credentials: false
       - name: Verify integrated source and package assets
         run: |
           set -euo pipefail
           test -f tests/open-signup-lab/DO_NOT_PACKAGE
+          test "$(git hash-object scripts/build-unified-search.py)" = "1aef83ea1d624aa53b223342b7e60c984db99990"
+          test "$(git hash-object schemas/source-reuse-registry.json)" = "1e001eba8eae62a2489b8813ee26e75b7f4fb889"
           test "$(git hash-object scripts/build-kstartup-feed.py)" = "a2d25c6fba42ec29c777e7ed9a70e2bbc6e26555"
           test "$(git hash-object scripts/publication-policy.py)" = "c14a8bf41b91c4ab9e79734b07fa2ba3e8eb4516"
-          test "$(git hash-object tests/test_publication_policy.py)" = "db00a6796bc3d70b4aaec225c574867eb90e4dd6"
+          test "$(git hash-object tests/test_publication_policy.py)" = "babe581d0103952b450082b8959708cf9864a8d4"
           test "$(git hash-object scripts/find-duplicates.py)" = "ffb53df9d0343d7e6b22a4dfaf915cc7f1eb41f8"
           test "$(git hash-object scripts/group-opportunities.py)" = "c7ce17d1ecd1739016f70114799c1499a6b1b4b9"
           test "$(git hash-object tests/test_duplicate_review.py)" = "fd2951c3652b24f9a6918564b17d14846bc62b3b"
@@ -29,6 +31,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 tests/test_publication_policy.py
+          python3 -O tests/test_publication_policy.py
+          python3 tests/test_kstartup_feed.py
           python3 tests/test_duplicate_review.py
           python3 -O tests/test_duplicate_review.py
           python3 tests/open-signup-lab/release-hold-test.py
