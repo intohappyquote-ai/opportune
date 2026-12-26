@@ -51,7 +51,6 @@ test -n "$original"
 {
  cat <<'SQL'
 SET opportune.fixture_install='disposable-only';
-CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT NULL::uuid $$;
 CREATE TABLE public.saved_opportunities(user_id uuid);
 CREATE TABLE public.account_interests(user_id uuid);
 SQL
