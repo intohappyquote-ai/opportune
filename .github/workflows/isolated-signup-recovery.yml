@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 08909410f97f6f500873adcfc3bcb4941358930c
+          ref: 59f4d66adae7dd08cc6d1d63095ee05f0bd09ed9
           persist-credentials: false
       - name: Verify isolated scope
         run: |
