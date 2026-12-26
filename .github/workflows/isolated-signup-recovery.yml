@@ -1,0 +1,23 @@
+name: Isolated Auth signup recovery and expiry
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-signup-recovery.yml']
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 08909410f97f6f500873adcfc3bcb4941358930c
+          persist-credentials: false
+      - name: Verify isolated scope
+        run: |
+          test -f tests/open-signup-lab/DO_NOT_PACKAGE
+          node tests/open-signup-lab/beta-privacy-gates.test.mjs
+          bash -n tests/open-signup-lab/signup-recovery.fixture.sh
+      - name: Force receipt failure, retry and expire temporary rows
+        run: bash tests/open-signup-lab/signup-recovery.fixture.sh
