@@ -56,3 +56,7 @@
 - 실제 탈퇴/세션 검증 성공: https://github.com/intohappyquote-ai/opportune/actions/runs/51872281147 및 https://github.com/intohappyquote-ai/opportune/actions/runs/51872568792. 정상 OAuth 탈퇴 전체/운영 배포 및 백업 파기 미확인.
 - Auth v2.199.0 고정 소스 adminUserDelete와 NewAuditLogEntry는 삭제 대상 ID/email/phone, actor ID/username 등을 기록한다. 서비스 역할은 개별 운영자 신원과 같지 않다. 따라서 회원 행 삭제만으로 내장 감사 로그의 개인정보까지 제거된다고 주장할 수 없다. 출처: https://github.com/supabase/auth/blob/0725a1d90cd9fbbb2a26f3baf18afd400a436f66/internal/api/admin.go 및 https://github.com/supabase/auth/blob/0725a1d90cd9fbbb2a26f3baf18afd400a436f66/internal/models/audit_log_entry.go
 - 추가 격리 시험은 내장 DB 감사행의 탈퇴 후 잔존, 서비스 역할 귀속, 관리자 GET/list 및 postgres 읽기의 내장 감사행 누락 여부만 검사한다. 플랫폼 외부 로그/pgAudit/관리형 Dashboard 범위는 검증하지 않는다. 실제 법적 보존/파기 및 독립 기록 저장 구조를 승인하기 전 운영 적용 금지. 새 시험 결과 확인 전 통과로 기록하지 않는다.
+
+## 2026-12-26 감사 범위 및 회원 자체 열람
+- 내장 Auth DB 감사기록 범위 시험 성공: https://github.com/intohappyquote-ai/opportune/actions/runs/51872892053. 실제 로컬 Auth 삭제 기록에 탈퇴 회원 ID/email 잔존, 서비스 역할 귀속; 관리자 GET/list와 직접 DB 조회에는 내장 Auth 감사행 추가 없음. 관리형 서비스 전체 로그/pgAudit의 부재를 뜻하지 않는다.
+- 독립 감사 저장소 및 법적 보존 기간은 미승인. 동일 감사 시제품을 반복하는 대신 관리자 중개가 필요 없는 회원 자체 데이터 열람용 RPC를 격리 추가. SECURITY INVOKER, auth.uid(), 기존 RLS, 명시적 필드, 조회 전용, 단일 SQL statement snapshot, 다른 사용자 ID 인자 없음, 1000건 합성 상한 초과 시 부분 결과 대신 실패. 미확인 정책에도 열람 가능해야 한다. 계정 데이터 전체 열람권 응답이나 Auth 로그, 영수증/외부 사본, 브라우저 다운로드 UI, 운영 권한 설정을 포괄하지 않는다. 시험 성공 전 완료로 표시하지 않는다.

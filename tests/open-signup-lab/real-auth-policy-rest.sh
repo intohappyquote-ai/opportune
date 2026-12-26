@@ -63,6 +63,7 @@ sql < supabase/migrations/202612220001_account_interests.sql
 sql < supabase/migrations/202612220003_account_profile.sql
 { printf '%s\n' "SET opportune.fixture_install='disposable-only';"; cat tests/open-signup-lab/candidate-install.sql; } | sql
 sql < tests/open-signup-lab/real-delete-session-helper.fixture.sql
+{ printf '%s\n' "SET opportune.fixture_install='disposable-only';"; cat tests/open-signup-lab/member-data-export.fixture.sql; } | sql
 docker run -d --name opportune-real-auth-rest --network "$network" \
  -e PGRST_DB_URI="postgres://fixture_authenticator:fixture-rest-only@$db:5432/postgres" \
  -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon \
@@ -107,4 +108,12 @@ echo 'LIMIT CONFIRMED: successful Auth admin GET and privileged SQL read did not
 # The prior real handler test performed a logout; do not infer complete access coverage.
 test "$(sql -qAt -c "select count(*)>0 from auth.audit_log_entries where payload->>'action'='logout'")" = t
 echo 'PASS: actual Auth logout event observed'
+# The export remains available even if a new synthetic policy has not been acknowledged.
+sql -c "UPDATE fixture_policy.current_policy SET version='fixture-v3', terms_digest=repeat('d',64) WHERE singleton"
+docker run --rm -i --network "$network" python:3.12-slim python - < tests/open-signup-lab/real-auth-member-export.py
+test "$(sql -qAt -c 'select count(*) from auth.users')" = 2
+test "$(sql -qAt -c 'select count(*) from public.saved_opportunities')" = 2
+test "$(sql -qAt -c 'select count(*) from public.account_interests')" = 2
+test "$(sql -qAt -c 'select count(*) from fixture_policy.receipts')" = 3
+echo 'PASS: self-access export caused no app data or receipt mutation'
 echo 'LIMIT: local email Auth, PostgREST and synthetic policy only; no actual Google account or production policy.'
