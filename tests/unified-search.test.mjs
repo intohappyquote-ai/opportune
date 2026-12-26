@@ -40,3 +40,94 @@ check("legacy wrong region not matched by text",scoreFields(legacy,compileTerms(
 check("legacy aliases retained",scoreFields(legacy,compileTerms("주택")).score>0);
 check("region token split before inference",queryTerms("경주월세").join(" ")==="경주 월세");
 console.log("All additional checks:",additional);
+
+// Hand-labeled Korean search cases over synthetic rows only. Compare result
+// identities, not just counts, and exercise the shared legacy search path.
+const benchRows=[
+  {id:"gov24:h",title:"경주 청년 임차료 지원",summary:"주거비 지원"},
+  {id:"gov24:s",title:"서울 청년 월세 지원",summary:"주거비 지원"},
+  {id:"gov24:a",title:"대학생 장학금 지원",summary:"학비 지원"},
+  {id:"gov24:j",title:"청년 채용 공고",summary:"취업 상담"},
+  {id:"gov24:c",title:"청년 사업화 지원",summary:"예비 창업 교육"},
+  {id:"gov24:m",title:"심리상담 지원",summary:"상담 프로그램"},
+  {id:"gov24:t",title:"가상 공고",categories:["생활","비용"],searchTerms:["청소년","교육비"]},
+].map(r=>({...r,source:{key:"gov24",reuseStatus:"verified"},application:{status:"unknown"}}));
+const benchIndex=preparePublicIndex({...doc,totalCount:benchRows.length,data:benchRows});
+const legacyBench=benchRows.map(r=>({id:r.id,fields:legacySearchFields({
+  "서비스명":r.title,"서비스목적요약":r.summary
+})}));
+const benchCases=[
+  ["경주 월세를 찾아줘",["h"]],
+  ["경주월세를",["h"]],
+  ["대학생장학금지원",["a"]],
+  ["대학생 장학금은 신청하고 싶어요",["a"]],
+  ["청년일자리를 추천해줘",["j"]],
+  ["청년창업지원",["c"]],
+  ["마음건강을 알려줘",["m"]],
+  ["경주 월세 지원을",["h"]],
+  ["청년월세",["h","s"]],
+  ["청년 월세 신청하고싶어",["h","s"]],
+  ["부산 월세를",[]],
+  ["월세 말고 장학금",[]],
+  ["장학금제도",[]],
+  ["생활비",[],false],
+  ["소년교",[],false],
+  ["청년 월세 지원을 알려주세요",["h","s"]],
+  ["추천해줘",[]],
+  ["청년 대책",[]],
+  ["장학금 지원금",[]],
+  ["대학생 장학금",["a"]],
+  ["청년 취업",["j"]],
+  ["장학금 신청하고싶어요",["a"]],
+  ["청년 창업",["c"]],
+  ["마음건강",["m"]],
+];
+const benchFailures=[];
+let benchPassed=0,benchTotal=0;
+function benchCheck(label,actual,expected){
+  benchTotal++;
+  if(JSON.stringify(actual)===JSON.stringify(expected))benchPassed++;
+  else benchFailures.push({label,expected,actual});
+}
+for(const [q,ids,legacyApplicable=true] of benchCases){
+  const expected=ids.map(id=>"gov24:"+id).sort();
+  benchCheck("index: "+q,search(benchIndex,{today,query:q}).items.map(x=>x.row.id).sort(),expected);
+  if(legacyApplicable){
+    benchCheck("legacy: "+q,legacyBench.filter(x=>scoreFields(x.fields,compileTerms(q)).score>=0).map(x=>x.id).sort(),expected);
+  }
+}
+benchCheck("retain unknown particle-like token",queryTerms("지원자가"),["지원자가"]);
+benchCheck("retain negation-like content",queryTerms("장학금 말고 월세"),["장학금","말고","월세"]);
+benchCheck("known compound plus particle",queryTerms("대학생장학금을"),["대학생","장학금"]);
+benchCheck("direct evidence wins an equal-score tie",
+  scoreFields(legacySearchFields({"서비스명":"창업 교육","서비스목적요약":"사업화"}),
+    compileTerms("사업화")).matchedTerms,[{term:"사업화",matchType:"direct"}]);
+console.log("Korean exact-result benchmark:",benchPassed+"/"+benchTotal);
+if(benchFailures.length){
+  console.error(JSON.stringify(benchFailures,null,2));
+  throw Error("Korean benchmark failures: "+benchFailures.length);
+}
+
+
+ // Explicit comma-separated query terms, including full-width punctuation.
+ const commaCases=[
+   ["경주,월세,청년",["경주","월세","청년"],["gov24:h"]],
+   ["경주、월세、청년",["경주","월세","청년"],["gov24:h"]],
+   ["경주，월세，청년",["경주","월세","청년"],["gov24:h"]],
+   ["경주, 지원, 월세",["경주","지원","월세"],["gov24:h"]],
+   ["서울,월세,청년",["서울","월세","청년"],["gov24:s"]],
+   ["부산,월세,청년",["부산","월세","청년"],[]],
+   ["월세,말고,장학금",["월세","말고","장학금"],[]],
+   [",,,",[],[]],
+ ];
+ let commaPassed=0;
+ for(const [q,terms,ids] of commaCases){
+   check("comma terms: "+q,JSON.stringify(queryTerms(q))===JSON.stringify(terms)); commaPassed++;
+   check("comma index: "+q,JSON.stringify(search(benchIndex,{today,query:q}).items.map(x=>x.row.id).sort())===JSON.stringify(ids)); commaPassed++;
+   if(terms.length){check("comma legacy: "+q,JSON.stringify(legacyBench.filter(x=>scoreFields(x.fields,compileTerms(q)).score>=0).map(x=>x.id).sort())===JSON.stringify(ids)); commaPassed++;}
+ }
+ check("preserve numeric thousands separator",JSON.stringify(queryTerms("1,000"))===JSON.stringify(["1000"]));commaPassed++;
+ check("preserve full-width numeric separator",JSON.stringify(queryTerms("１，０００"))===JSON.stringify(["1000"]));commaPassed++;
+ check("mixed comma and number",JSON.stringify(queryTerms("청년,1,000,월세"))===JSON.stringify(["청년","1000","월세"]));commaPassed++;
+ check("legacy comma query across distinct fields",scoreFields(legacySearchFields({"서비스명":"청년 임차료 지원","소관기관명":"경주시"}),compileTerms("경주,월세,청년")).score>0);commaPassed++;
+ console.log("Comma boundary regression checks passed:",commaPassed);
