@@ -54,6 +54,9 @@ try{
 
  await nav('profile');await el('profilePanel').evaluate(x=>x.open=true);await el('age').fill('21');await el('match').click();
  await el('view-personal').waitFor();assert.ok((await page.evaluate(()=>fixtureEvents)).includes('profile'));
+ assert.match(await el('savedReminderStatus').textContent(),/오늘 마감 \d+건 · 1~7일 남음 \d+건/);
+ await page.evaluate(()=>{const s=document.querySelector('#savedReminderStatus');if(!s)throw Error('missing reminder')});
+
  // Policy rotation while a previously approved member is still on the site.
  await page.evaluate(()=>fixtureRotatePolicy());
  await nav('profile');await el('profilePanel').evaluate(x=>x.open=true);
