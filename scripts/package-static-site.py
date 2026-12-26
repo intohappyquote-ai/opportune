@@ -114,7 +114,8 @@ def package(root,dest):
                    'Browser-side retry guard only.',
                    'mountHeldExport', 'mountHeldPolicy', 'opportune:held-write-blocked',
                    'fixture_export_own_app_data', 'heldMemberExport', 'heldMemberPolicy',
-                   'member-export-mount.mjs', 'member-policy-mount.mjs')
+                   'member-export-mount.mjs', 'member-policy-mount.mjs',
+                   'mountHeldPreLogin', 'pre-login-mount.mjs', 'heldLegalFooter')
         for name in files:
             if name.endswith(('.mjs','.html')):
                 source=(temp/name).read_text(encoding='utf-8')

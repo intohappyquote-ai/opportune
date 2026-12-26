@@ -38,6 +38,9 @@ class ReleaseHoldTests(OfflinePackageTests):
             ("index.html", "heldMemberPolicy"),
             ("web/account.mjs", "member-export-mount.mjs"),
             ("web/account.mjs", "member-policy-mount.mjs"),
+            ("web/account.mjs", "mountHeldPreLogin"),
+            ("web/account.mjs", "pre-login-mount.mjs"),
+            ("index.html", "heldLegalFooter"),
         ):
             with self.subTest(marker=marker):
                 p = self.root / name

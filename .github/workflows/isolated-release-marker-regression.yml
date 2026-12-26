@@ -1,0 +1,17 @@
+name: Isolated release marker regression
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['scripts/package-static-site.py','tests/open-signup-lab/release-hold-test.py','.github/workflows/isolated-release-marker-regression.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: |
+          python3 tests/open-signup-lab/release-hold-test.py
+          python3 -O tests/open-signup-lab/release-hold-test.py
