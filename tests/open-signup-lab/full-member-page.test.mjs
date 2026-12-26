@@ -55,6 +55,18 @@ try{
  await nav('profile');await el('profilePanel').evaluate(x=>x.open=true);await el('age').fill('21');await el('match').click();
  await el('view-personal').waitFor();assert.ok((await page.evaluate(()=>fixtureEvents)).includes('profile'));
  assert.match(await el('savedReminderStatus').textContent(),/오늘 마감 \d+건 · 1~7일 남음 \d+건/);
+ const reminderText=await el('savedReminderStatus').textContent();
+ const reminderCounts=reminderText.match(/오늘 마감 (\d+)건 · 1~7일 남음 (\d+)건/);
+ const urgentCount=Number(reminderCounts[1])+Number(reminderCounts[2]);
+ assert.equal(await el('savedReminderOpen').isDisabled(),urgentCount===0);
+ if(urgentCount){
+  await el('savedReminderOpen').click();
+  assert.equal(await el('savedFilter').inputValue(),'urgent');
+  assert.equal(Number(await el('savedUrgent').textContent()),urgentCount);
+  await page.locator('[data-saved-filter="all"]').click();
+  await nav('personal');
+ }
+
  await page.evaluate(()=>{const s=document.querySelector('#savedReminderStatus');if(!s)throw Error('missing reminder')});
 
  // Policy rotation while a previously approved member is still on the site.
@@ -78,6 +90,10 @@ try{
  assert.ok(!(await page.evaluate(()=>fixtureEvents)).includes('stale-accept'));
  await page.evaluate(()=>fixtureSwitch('B'));await page.waitForFunction(()=>document.querySelector('#accountEmail').textContent==='fixture-B');
  await nav('saved');await page.waitForFunction(()=>document.querySelector('#savedTotal').textContent==='0');
+ await nav('personal');
+ await page.waitForFunction(()=>document.querySelector('#savedReminderStatus').textContent==='오늘 마감 0건 · 1~7일 남음 0건');
+ assert.ok(await el('savedReminderOpen').isDisabled());
+
  await nav('profile');await el('accountSignOut').click();await el('memberSettings').waitFor({state:'hidden'});await nav('explore');await page.locator('#results article').first().waitFor();
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  console.log('PASS: full index page, public snapshot search, held policy, blocked navigation reset, own delete/export, save/profile after confirmation, account switch and guest search');

@@ -1,4 +1,4 @@
-name: Isolated saved deadline reminder
+name: Isolated reminder navigation and account isolation
 on:
   push:
     branches: [dev/isolated-final-integration-ci]
