@@ -8,11 +8,11 @@ permissions:
 jobs:
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: f6397e190da006bacb052e231a818ff7019df2d8
+          ref: f3aacfc3f9e9a174558c762937b097c5378d5cd9
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -20,13 +20,15 @@ jobs:
       - name: Verify held integration and account regression
         run: |
           set -euo pipefail
-          test "$(git hash-object web/account.mjs)" = "9325d37315495c5bbd9d9ae6227d2480671c334c"
-          test "$(git hash-object index.html)" = "ef71f91478ac716730edfd4f764336a1aab3d139"
+          test "$(git hash-object web/account.mjs)" = "6f08aa5cf6b85b845e2d18b44f000a6527e6070a"
+          test "$(git hash-object index.html)" = "ec95b2e916ad4db761ac4d66fa84f12e57157732"
           test "$(git hash-object tests/open-signup-lab/member-policy-mount.mjs)" = "a52e6c9fd09736ef141e6c3ea96db5596cef1156"
           test "$(git hash-object tests/open-signup-lab/member-policy-mount.test.mjs)" = "0047dbd34646e744fb9b5bc3faed2a416978d306"
           test "$(git hash-object tests/open-signup-lab/member-policy-mount-harness.fixture.mjs)" = "bf5ee50fd4f3848006e4cbb82d865b3bd51cfdb4"
           test "$(git hash-object tests/open-signup-lab/policy-client.mjs)" = "6934adb95290eb4949870dda817c5cd33c8550f2"
           test "$(git hash-object tests/open-signup-lab/member-export-mount.mjs)" = "ae3d3cb650d820df7c58c2ca151cd2044f8de6a1"
+          test "$(git hash-object tests/open-signup-lab/full-member-page-harness.fixture.mjs)" = "ea41fdac6fb60f8d149e5cda5a8ff6bfbdc19aee"
+          test "$(git hash-object tests/open-signup-lab/full-member-page.test.mjs)" = "0f328fa05939bcce6317377bcf7c6b04897b917b"
           test -f tests/open-signup-lab/DO_NOT_PACKAGE
           node --test tests/account.test.mjs tests/open-signup-lab/auth-retry.test.mjs tests/open-signup-lab/oauth-return.test.mjs
           npm install --ignore-scripts --no-save --no-package-lock playwright@1.58.2
@@ -39,3 +41,4 @@ jobs:
           for i in {1..20}; do curl -fsS http://127.0.0.1:8766/index.html >/dev/null && break; sleep 1; done
           node tests/open-signup-lab/member-export-mount.test.mjs
           node tests/open-signup-lab/member-policy-mount.test.mjs
+          node tests/open-signup-lab/full-member-page.test.mjs
