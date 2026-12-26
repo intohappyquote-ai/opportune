@@ -1,4 +1,4 @@
-name: Isolated login policy rotation
+name: Isolated pre-login account integration
 on:
   push:
     branches: [dev/isolated-final-integration-ci]
@@ -35,3 +35,4 @@ jobs:
           node tests/open-signup-lab/review-policy-binding.test.mjs
           node tests/open-signup-lab/member-review-binding.test.mjs
           node tests/open-signup-lab/signup-policy-rotation.test.mjs
+          node tests/open-signup-lab/pre-login-mount.test.mjs

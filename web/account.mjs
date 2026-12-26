@@ -194,7 +194,7 @@ export function createDeletionConfirmation(doc){
  },cancel:()=>{if(settle)finish(null)}};
 }
 // Held integration seam only; no default export request or enabled production route.
-export async function bootAccount(doc=document,{mountHeldExport=null,mountHeldPolicy=null}={}){
+export async function bootAccount(doc=document,{mountHeldExport=null,mountHeldPolicy=null,mountHeldPreLogin=null}={}){
  const panel=doc.getElementById('accountPanel');
  if(!panel)return;
  const status=doc.getElementById('accountStatus'),login=doc.getElementById('googleSignIn'),
@@ -299,7 +299,9 @@ export async function bootAccount(doc=document,{mountHeldExport=null,mountHeldPo
   }
   const controller=createAccountController(client,paint,location.origin,{initialReason});
   window.addEventListener('opportune:saved-reload',()=>{const pending=sync.reload();if(!pending)void controller.refresh()});
-  login.onclick=()=>void controller.signIn();logout.onclick=()=>void controller.signOut();
+  const heldPreLogin=typeof mountHeldPreLogin==='function'?mountHeldPreLogin(doc,login,()=>void controller.signIn()):null;
+  if(typeof mountHeldPreLogin==='function'&&typeof heldPreLogin?.open!=='function')throw Error('held pre-login unavailable');
+  login.onclick=()=>heldPreLogin?heldPreLogin.open():void controller.signIn();logout.onclick=()=>void controller.signOut();
   await controller.refresh();
  }catch{heldPolicy?.connect(null);heldExport?.connect(null);if(sync)sync.clear('error');if(profileSync)profileSync.clear();if(email){email.textContent='';email.hidden=true;}window.dispatchEvent(new CustomEvent('opportune:account-state',{detail:{authenticated:false,identity:null}}));status.textContent='계정 기능을 사용할 수 없습니다. 일반 검색은 계속 이용할 수 있습니다.';login.hidden=true;logout.hidden=true}
 }
