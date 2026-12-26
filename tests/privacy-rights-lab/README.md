@@ -1,0 +1,3 @@
+# Synthetic privacy rights workflow
+
+Test-only state machine. The seven-day internal target is a proposal, not a legal deadline calculation. No actual mailbox, authentication, representative verification, data access, deletion, restriction, consent withdrawal, notice delivery, persistence or administrative UI. Evidence references and verification outcomes are synthetic inputs only, not authority to process personal data. No sensitive data or deployment changes. Run `python3 tests/privacy-rights-lab/workflow_test.py`. The separate policy draft is in PR #16. Do not integrate or deploy until actual authentication, audit, statutory deadlines, legal exceptions, secure notifications and retention requirements have been reviewed and approved.
