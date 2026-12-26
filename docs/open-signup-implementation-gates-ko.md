@@ -74,3 +74,8 @@
 ## 2026-12-26 실제 My Page 통합 후보
 - Chromium 다운로드 종단간 시험 성공: https://github.com/intohappyquote-ai/opportune/actions/runs/51874100520. 실제 로컬 Auth/PostgREST, 합성 계정 2개, JSON 파일 및 계정전환/로그아웃 초기화 검증. 운영 OAuth 및 iPad Safari 미검증.
 - 기존 web/account.mjs bootAccount의 명시적 격리 주입 옵션과 실제 index.html myPrivacyPanel 내부에 장착하는 held 모듈 추가. 기본 동작은 미장착, 운영 API/설정 없음. 같은 계정의 상태 재통지는 다운로드를 초기화하지 않고 계정/로그아웃 전환은 즉시 무효화. 기존 맞춤 삭제·탈퇴 안내 유지. 실제 My Page 마크업 일부와 실제 계정 부팅, 모의 SDK를 사용하는 브라우저 회귀시험 결과 확인 전 완료 표시 금지. DO_NOT_PACKAGE 유지.
+
+## 2026-12-26 My Page 정책 확인 통합
+- 마이페이지 다운로드 장착 및 기존 계정 회귀 8/8, 모바일 브라우저 검증 성공: https://github.com/intohappyquote-ai/opportune/actions/runs/51874570733.
+- 실제 account.mjs 이벤트 경계에 격리 mountHeldPolicy 주입을 추가. 시험용 두 항목 확인 전 신규 공고 저장·프로필 및 기준일 수정 차단, 삭제 및 다운로드 유지. 혼합 저장/삭제 요청은 신규 저장만 제한. 기본 운영 호출에는 주입이 없고 동작 변경 없음. 서버 RLS가 실제 보안 경계이며 이 UI 제한은 직접 API 우회 방지 증거가 아니다.
+- 기존 마이페이지 실제 개인정보 영역의 마크업 일부와 모의 SDK/전송을 사용해 회귀 실행. 실서비스 약관/개인정보 수집 근거, 연령 증명, 운영 관리자 감사 및 실제 마이페이지 전체 UI/운영 연동은 미승인. 배포 차단 유지. 새 시험 결과 확인 전 통과로 표시하지 않는다.
