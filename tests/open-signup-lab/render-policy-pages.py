@@ -24,11 +24,14 @@ V2_PINS={
  "terms.html":"90031406415430b768bc5d0f7c7c05d4907a84ef",
 }
 
+V3_SOURCES=(("privacy.html","개인정보처리방침","docs/privacy-policy-review-v3-ko.md","ee298edf89891c03d0f57fe2e30e16ecac05ece4"),V2_SOURCES[1])
+V3_PINS={"privacy.html":"1deaf1464f734486765769b62b5d8249796cdd6f","terms.html":V2_PINS["terms.html"]}
+
 def git_blob(raw):
     return hashlib.sha1(("blob "+str(len(raw))+"\0").encode()+raw).hexdigest()
 
 def build(source,output,revision='v1'):
-    if revision not in ('v1','v2'):
+    if revision not in ('v1','v2','v3'):
         raise ValueError('Unknown review revision')
     source=Path(source).resolve()
     output=Path(output).resolve()
@@ -44,12 +47,12 @@ def build(source,output,revision='v1'):
     spec.loader.exec_module(module)
     pages={}
     manifest={"status":"review-only-not-approved","revision":revision,"rendererCommit":PIN,"documents":{}}
-    for name,title,relative,blob in (V2_SOURCES if revision=='v2' else SOURCES):
+    for name,title,relative,blob in ({'v1':SOURCES,'v2':V2_SOURCES,'v3':V3_SOURCES}[revision]):
         raw=(source/relative).read_bytes()
         if git_blob(raw)!=blob:
             raise ValueError("Source draft changed: "+relative)
         digest=hashlib.sha256(raw).hexdigest()
-        manifest["documents"][name]={"source":relative,"sha256":digest,"gitBlob":blob,"sourceCommit":V2_PINS[name] if revision=="v2" else PIN}
+        manifest["documents"][name]={"source":relative,"sha256":digest,"gitBlob":blob,"sourceCommit":V3_PINS[name] if revision=="v3" else V2_PINS[name] if revision=="v2" else PIN}
         other="terms.html" if name=="privacy.html" else "privacy.html"
         other_title="이용약관" if name=="privacy.html" else "개인정보처리방침"
         body=module.render_markdown(raw.decode("utf-8"),name.split(".")[0])
@@ -73,6 +76,6 @@ def build(source,output,revision='v1'):
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--source",required=True,type=Path)
-    parser.add_argument("--revision",choices=("v1","v2"),default="v1")
+    parser.add_argument("--revision",choices=("v1","v2","v3"),default="v1")
     args=parser.parse_args()
     print(json.dumps(build(args.source,LAB/"policy-pages-review",args.revision),ensure_ascii=False))

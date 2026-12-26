@@ -13,6 +13,17 @@ try{
  const choose=async value=>{await page.locator('input[value='+value+']').check();await page.locator('#ageNext').click()};
  const auth=async()=>{await choose('eligible');await visible('authStep');assert.equal(await page.locator('#preTerms').isChecked(),false);assert.equal(await page.locator('#preNotice').isChecked(),false);assert.equal(await page.locator('#authNext').isDisabled(),true);await page.locator('#preTerms').check();assert.equal(await page.locator('#authNext').isDisabled(),true);await page.locator('#preNotice').check();assert.equal(await page.locator('#authNext').isEnabled(),true);await page.locator('#preNotice').uncheck();assert.equal(await page.locator('#authNext').isDisabled(),true);await page.locator('#preNotice').check();await page.locator('#authNext').click()};
  await visible('ageStep');
+ await choose('eligible');await visible('authStep');
+ for(const [label,expected] of [['이용약관 검토','초안 v2'],['개인정보처리방침 검토','초안 v3']]){
+  const popupPromise=page.waitForEvent('popup');
+  await page.locator('#authStep').getByRole('link',{name:label,exact:true}).click();
+  const popup=await popupPromise;
+  await popup.locator('article').waitFor();
+  assert.ok((await popup.locator('article').textContent()).includes(expected));
+  await popup.close();
+  assert.ok(await page.locator('#authNext').isDisabled());
+ }
+ await page.locator('#reset').click();await visible('ageStep');
  assert.equal(await page.locator('#ageNext').isDisabled(),true);
  await choose('under');await hidden('authStep');await hidden('member');
  assert.match(await page.locator('#status').textContent(),/회원 가입 대상이 아닙니다/);

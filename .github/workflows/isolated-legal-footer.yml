@@ -1,4 +1,4 @@
-name: Isolated legal footer review
+name: Isolated v3 legal pages and pre-login review
 on:
   push:
     branches: [dev/isolated-final-integration-ci]
@@ -21,8 +21,8 @@ jobs:
           src=$(mktemp -d)
           mkdir -p "$src/docs" "$src/tests/legal-preview"
           git show db66f2d2285e7267929aeeac5107b771cb609582:tests/legal-preview/render_preview.py > "$src/tests/legal-preview/render_preview.py"
-          cp docs/privacy-policy-review-v2-ko.md docs/terms-of-service-review-v2-ko.md "$src/docs/"
-          python3 tests/open-signup-lab/render-policy-pages.py --source "$src" --revision v2
+          cp docs/privacy-policy-review-v3-ko.md docs/terms-of-service-review-v2-ko.md "$src/docs/"
+          python3 tests/open-signup-lab/render-policy-pages.py --source "$src" --revision v3
           rm -rf "$src"
           npm install --ignore-scripts --no-save --no-package-lock playwright@1.58.2
           npx playwright install --with-deps chromium
@@ -31,3 +31,4 @@ jobs:
           trap 'kill $! 2>/dev/null || true' EXIT
           for i in {1..20}; do curl -fsS http://127.0.0.1:8766/index.html >/dev/null && break; sleep 1; done
           node tests/open-signup-lab/legal-footer.test.mjs
+          node tests/open-signup-lab/signup-preview.test.mjs
