@@ -1,0 +1,28 @@
+name: Isolated rights case triage
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-rights-case-triage.yml']
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: d201d387b3ea72e296ca0dbe34d83771225adc6e
+          persist-credentials: false
+      - name: Verify pinned synthetic workflow and triage
+        run: |
+          set -euo pipefail
+          test -f tests/open-signup-lab/DO_NOT_PACKAGE
+          test "$(git hash-object tests/open-signup-lab/rights-case-triage.py)" = "3d3dee6c81fe56e937c70f8ba0200ec1f2ffe4d0"
+          test "$(git hash-object tests/open-signup-lab/rights-case-triage-test.py)" = "ef2f2450cd5b20a15b0719588a9754180f5fc514"
+          git fetch --no-tags --depth=1 origin 366ccd3266c1b913f0738026bcd2c9dcb34c10aa
+          git show 366ccd3266c1b913f0738026bcd2c9dcb34c10aa:tests/privacy-rights-lab/workflow_test.py > tests/open-signup-lab/rights_workflow_fixture.py
+          test "$(git hash-object tests/open-signup-lab/rights_workflow_fixture.py)" = "09e8f699abc57fc050c0dacd5fdb15dd25314cf7"
+          python3 tests/open-signup-lab/rights_workflow_fixture.py
+          python3 tests/open-signup-lab/rights-case-triage-test.py
+          python3 -O tests/open-signup-lab/rights-case-triage-test.py
