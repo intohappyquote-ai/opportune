@@ -2,6 +2,7 @@
 import {bootAccount} from '../../web/account.mjs';
 import {mountMemberPolicy} from './member-policy-mount.mjs';
 import {mountMemberExport} from './member-export-mount.mjs';
+import {mountSignupReview} from './signup-review-mount.mjs';
 let id=null,callback=null,rotated=false;
 globalThis.fixtureRotatePolicy=()=>{rotated=true;accepted.clear()};
 const accepted=new Set(),saved=new Map(),profiles=new Map(),events=[];
@@ -26,7 +27,7 @@ globalThis.fixtureClient={auth:{
  then(resolve){if(remove){if(target!==owner)throw Error('wrong owner');if(table==='account_interests'){profiles.delete(owner);events.push('profile-delete')}else{saved.get(owner)?.delete(opportunity);events.push('save-delete')}}resolve({})}};
  return chain;
 }};
-await bootAccount(document,{mountHeldPolicy:(doc,client)=>mountMemberPolicy(doc,client,async(name,{token,body})=>{
+await bootAccount(document,{mountHeldPreLogin:mountSignupReview,mountHeldPolicy:(doc,client)=>mountMemberPolicy(doc,client,async(name,{token,body})=>{
  if(name==='fixture_policy_current')return {data:accepted.has(token)};
  if(name==='fixture_accept_policy'&&body.accept_terms===true&&body.ack_notice===true){if(rotated){events.push('stale-accept');return {data:false}}accepted.add(token);return {data:true}}
  return {error:true};
