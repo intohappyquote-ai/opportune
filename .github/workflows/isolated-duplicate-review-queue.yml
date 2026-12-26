@@ -1,0 +1,15 @@
+name: Isolated duplicate review queue
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['scripts/duplicate-review-report.py','tests/test_duplicate_review_report.py','.github/workflows/isolated-duplicate-review-queue.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python3 tests/test_duplicate_review_report.py
