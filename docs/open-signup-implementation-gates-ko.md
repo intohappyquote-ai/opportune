@@ -87,3 +87,8 @@
 ## 2026-12-26 전체 My Page 회귀
 - 수정된 약관·다운로드 장착 CI 51876296436 성공(기존 계정 8/8, 두 브라우저 검증). https://github.com/intohappyquote-ai/opportune/actions/runs/51876296436
 - 기존 index.html의 navigateAfterSave는 저장 이벤트 전 설정되므로 held 정책이 요청을 차단하면 후속 프로필 삭제/재조회 때 추천 화면 이동을 잘못 유발할 수 있는 소스상 위험 발견. 차단 이벤트로 이동 예약을 지우고 개인정보 관리 영역을 안내하도록 후보 수정. 전체 index.html, 해당 브랜치의 공공 데이터 스냅샷, 합성 SDK/정책/다운로드 전송의 브라우저 검증 추가. 시험에서 자동 부팅 한 줄과 스크립트 진입만 명시적 격리 주입으로 대체한다. 결과 확인 전 통과로 기록하지 않는다. 운영 설정/DB/인증/배포 및 새 서비스 변경 없음.
+
+## 2026-12-26 전체 회원 UI 완료 및 실제 pgAudit 범위 실험
+- 전체 index.html과 브랜치 공공데이터 스냅샷·가상 인증 통합 CI 51876836858 성공. 기존 계정 8/8, 마이페이지 2개 및 전체 화면 브라우저 시험. https://github.com/intohappyquote-ai/opportune/actions/runs/51876836858
+- 별도 감사 저장소 도입 전 PostgreSQL 17 + 실제 pgAudit 패키지의 로컬 범위 확인을 추가. 직접 조회 및 rollback, relation/접속 역할/IP, shared role과 caller-selected application_name, 반환값 미포함 여부, parameter off에도 SQL 리터럴이 남는지, 일반 역할의 설정 변경 거절 및 superuser의 감사 비활성화 가능성을 시험한다. Docker 이미지와 PGDG 패키지의 정확한 설치 버전은 실행에서 확인하며 관리형 Supabase 버전/설정과 동일하다고 가정하지 않는다. 실행 결과 확인 전 통과 표시 금지.
+- 문서 근거: https://github.com/pgaudit/pgaudit 및 https://access.crunchydata.com/documentation/pgaudit/17.0/ . 로컬 stderr 기록은 독립 장기 보존, 실제 관리자 귀속, 대상 회원 전체 식별, 기록 실패 시 접근 차단, 운영 Dashboard/API 범위의 증거가 아니다. 실제 회원자료/운영 DB/신규 서비스/비용/배포 변경 없음. 원래 공개 NO-GO와 DO_NOT_PACKAGE 유지.
