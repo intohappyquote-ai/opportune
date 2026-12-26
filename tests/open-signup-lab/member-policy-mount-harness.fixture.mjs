@@ -4,6 +4,9 @@ import {mountMemberExport} from './member-export-mount.mjs';
 let id='fixture-A',callback=null;
 const accepted=new Set(),events=[];
 globalThis.fixtureEvents=events;
+globalThis.fixtureSync={};
+window.addEventListener('opportune:profile-state',e=>{fixtureSync.profile={mode:e.detail.mode,busy:e.detail.busy}});
+window.addEventListener('opportune:saved-state',e=>{fixtureSync.saved={mode:e.detail.mode,busy:e.detail.busy}});
 const session=()=>id?{user:{id},access_token:id}:null;
 globalThis.fixtureClient={auth:{
  async getSession(){return {data:{session:session()}}},
