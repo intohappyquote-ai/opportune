@@ -5,7 +5,7 @@
 
 | 점검 ID | 확인한 범위 | 남은 확인 |
 |---|---|---|
-| guest-logs | [검색 테스트](../tests/open-signup-lab/guest-search-source.test.mjs)로 main과 격리 브랜치의 가상 검색 일치·불일치, 점수 계산 중 fetch 호출 없음, 폼·요청 인수 소스 확인 | 실제 브라우저에서 홈·탐색 검색 후 URL·요청·저장소 검사. 호스팅의 IP·검색어 기록과 기간 별도 확인 |
+| guest-logs | [소스 검사](../tests/open-signup-lab/guest-search-source.test.mjs) 및 [격리 Chromium 검사](../tests/open-signup-lab/guest-search-privacy-test.py) 통과. 검색 중 추가 HTTP 요청 0건, 검사 시점 주소·웹 저장소에서 가상 검색어 미검출 | 운영 배포본의 요청과 호스팅 IP·검색어 로그 범위 및 기간 별도 확인 |
 | oauth-scope-and-basis | [v4](privacy-policy-review-v4-ko.md)에 Google 로그인 표시 항목과 인증·앱 저장 범위 구분 | 운영 프로젝트 일치, 최종 요청 scope, 처리 근거 확인. 전체 인증 URL·토큰 저장 금지 |
 | optional-data-basis | v4의 선택 조건과 공고 저장 필드 대조. 회원 ID로 연결 | 선택 항목별 목적과 처리 근거, 입력 거부·설정 삭제 시 동작 검증 |
 | provider-transfers | [공급자 검토표](provider-transfer-retention-review-ko.md)에 도쿄 기본 DB와 별도 로그 경로 구분 | 실제 계약별 수령자·연락처·국가·이전 항목과 방법·기간·근거·거부 절차 대조 |
@@ -14,6 +14,6 @@
 | retention-implementation | [운영 기준](privacy-retention-operations-ko.md) 및 가상 사본 5종, 예외 기한 만료 확인 | 메일·다운로드 사본의 실제 파기와 공급자 잔존 기록, 예외 만료 후 조치 확인 |
 | effective-date-and-approval | [결정 기록](legal-publication-decisions-ko.md)상 보유·파기 기준과 내부 7일 목표 승인 | 최종 문안·시행일·게시 경로 승인. 가입 개방은 별도 결정 |
 
-검색 검사는 Node에서 검색 모듈과 HTML 일부를 검사한다. 브라우저 실행 및 운영 로그 확인은 포함하지 않는다. 가상 요청 테스트는 실계정 조치를 수행하지 않는다.
+[GitHub Actions 51925071696](https://github.com/intohappyquote-ai/opportune/actions/runs/51925071696)은 격리 커밋 `23da3ace5000f7e8e88cd2c7fc7aaca80a601a4d`에서 실행했다. 가상 공고 1건과 인증 설정 미제공 조건으로 홈 영문 검색, 탐색 결과 없음, 한글 재검색을 확인했다. 초기 로딩 이후 관찰 구간에서 HTTP 요청을 집계하고 URL 및 localStorage·sessionStorage의 검색어를 검사했다. 서비스 워커는 차단했다. 운영 인증 설정, 배포 환경 및 공급자 로그는 검증 범위에서 제외했다. 워크플로 파일 변경 시 고정 커밋을 검사하므로 후속 코드에 결과를 자동 적용하지 않는다. 가상 요청 테스트는 실계정 조치를 수행하지 않는다.
 
 기존 테스트 회원의 권리 행사와 비회원 검색은 유지한다. 확인되지 않은 사항을 사실로 게시하지 않는다. 신규 가입 개방, 비용, 운영 설정 변경 및 실제 데이터 처리 변경은 별도 승인 대상이다.
