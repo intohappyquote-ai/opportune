@@ -30,6 +30,7 @@ try{
  const start=page.locator('#reviewJoin'),login=page.locator('#googleSignIn');
  const modal=page.locator('#reviewSignup'),next=modal.locator('[data-next]');
  const close=modal.locator('[data-close]'),eligible=modal.locator('[value=eligible]');
+ await modal.evaluate(m=>{window.reviewEvents=[];m.addEventListener('fixture:review-complete',e=>reviewEvents.push(e.detail))});
  const checks=modal.locator('[type=checkbox]');
  await start.click();assert.ok(await next.isDisabled());
  await modal.locator('[value=under]').check();await next.click();
@@ -65,6 +66,12 @@ try{
  await page.locator('#accountSignOut').click();await start.waitFor();
  assert.equal(await page.evaluate(()=>calls),0);
  assert.deepEqual(await page.evaluate(()=>fixtureEvents),[]);
+ const reviews=await page.evaluate(()=>reviewEvents);
+ assert.equal(reviews.length,1);
+ if(process.env.RUN_DISPOSABLE_BRIDGE==='yes'){
+  const {verifyBridge}=await import('./signup-bridge.fixture.mjs');
+  await verifyBridge(reviews[0]);
+ }
  await login.click();
  await page.waitForFunction(()=>window.calls===1);
  assert.ok(await modal.isHidden());
