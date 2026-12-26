@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {createPolicyController} from './policy-client.mjs';
+const manifest=JSON.parse(readFileSync(new URL('./policy-pages-review/manifest.json',import.meta.url)));
+assert.equal(manifest.status,'review-only-not-approved');
+assert.equal(manifest.revision,'v3');
+const docs=manifest.documents;
+for(const name of ['terms.html','privacy.html']){
+ const raw=readFileSync(new URL('../../'+docs[name].source,import.meta.url));
+ assert.equal(createHash('sha256').update(raw).digest('hex'),docs[name].sha256);
+}
+const policy={version:'fixture-review-v3',termsDigest:docs['terms.html'].sha256,noticeDigest:docs['privacy.html'].sha256};
+let owner='A',state,accepted=new Map(),writes=0;
+const transport={async session(){const id=owner;return {id,current:async()=>accepted.get(id)===JSON.stringify(policy),accept:async p=>{writes++;accepted.set(id,JSON.stringify(p));return true}}}};
+const controller=createPolicyController(transport,s=>state=s,policy);
+accepted.set('A',JSON.stringify({...policy,version:'fixture-review-v2'}));
+await controller.connect('A');
+assert.equal(state.mode,'needs-confirmation');
+const choices={...policy,terms:true,notice:true};
+assert.equal(await controller.confirm({...choices,noticeDigest:'b'.repeat(64)}),false);
+assert.equal(await controller.confirm({...choices,notice:false}),false);
+assert.equal(writes,0);
+assert.equal(await controller.confirm(choices),true);
+assert.equal(state.mode,'ready');
+await controller.connect('A');assert.equal(state.mode,'ready');
+owner='B';await controller.connect('B');assert.equal(state.mode,'needs-confirmation');
+assert.equal(writes,1);
+controller.clear();assert.equal(state.mode,'guest');
+console.log('PASS: pinned review hashes, old receipt rejected, explicit confirmation, same-account receipt, account isolation');

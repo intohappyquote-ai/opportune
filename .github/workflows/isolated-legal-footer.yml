@@ -1,4 +1,4 @@
-name: Isolated v3 legal pages and pre-login review
+name: Isolated legal review version binding
 on:
   push:
     branches: [dev/isolated-final-integration-ci]
@@ -32,3 +32,4 @@ jobs:
           for i in {1..20}; do curl -fsS http://127.0.0.1:8766/index.html >/dev/null && break; sleep 1; done
           node tests/open-signup-lab/legal-footer.test.mjs
           node tests/open-signup-lab/signup-preview.test.mjs
+          node tests/open-signup-lab/review-policy-binding.test.mjs
