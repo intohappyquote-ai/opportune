@@ -51,7 +51,7 @@ for i in range(60):
 else: raise SystemExit("Auth health failed")'
 sql <<'SQL'
 CREATE ROLE fixture_authenticator LOGIN NOINHERIT PASSWORD 'fixture-rest-only';
-GRANT anon,authenticated TO fixture_authenticator;
+GRANT anon,authenticated,service_role TO fixture_authenticator;
 GRANT USAGE ON SCHEMA auth TO authenticated,anon;
 -- Supabase-style request claims helper; PostgREST validates JWT before setting claims.
 CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
@@ -62,6 +62,7 @@ sql < supabase/migrations/202612210001_saved_opportunities.sql
 sql < supabase/migrations/202612220001_account_interests.sql
 sql < supabase/migrations/202612220003_account_profile.sql
 { printf '%s\n' "SET opportune.fixture_install='disposable-only';"; cat tests/open-signup-lab/candidate-install.sql; } | sql
+sql < tests/open-signup-lab/real-delete-session-helper.fixture.sql
 docker run -d --name opportune-real-auth-rest --network "$network" \
  -e PGRST_DB_URI="postgres://fixture_authenticator:fixture-rest-only@$db:5432/postgres" \
  -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon \
@@ -85,4 +86,11 @@ test "$(sql -qAt -c 'select count(*) from public.account_interests')" = 2
 test "$(sql -qAt -c 'select count(*) from fixture_policy.receipts')" = 3
 test "$(sql -qAt -c "select count(*) from fixture_policy.receipts r left join auth.users u on r.user_id=u.id where u.id is null")" = 0
 echo 'PASS: actual Auth hard deletion cascaded; surviving and freshly registered accounts retained only their own rows'
+docker run --rm --network "$network" -e FIXTURE_JWT_SECRET="$jwt_secret" \
+ -v "$PWD/tests/open-signup-lab:/fixture:ro" node:22-bookworm-slim \
+ node --test /fixture/real-auth-deletion-handler.test.mjs
+test "$(sql -qAt -c 'select count(*) from auth.users')" = 2
+test "$(sql -qAt -c 'select count(*) from public.saved_opportunities')" = 2
+test "$(sql -qAt -c 'select count(*) from public.account_interests')" = 2
+echo 'PASS: denied handler requests preserved both fixture accounts and app data'
 echo 'LIMIT: local email Auth, PostgREST and synthetic policy only; no actual Google account or production policy.'
