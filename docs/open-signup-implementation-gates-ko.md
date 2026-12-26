@@ -70,3 +70,7 @@
 - 가상 세션 모바일 브라우저 시험 성공: https://github.com/intohappyquote-ai/opportune/actions/runs/51873485783.
 - 실제 로컬 Auth/REST 다운로드 컨트롤러 시험 성공: https://github.com/intohappyquote-ai/opportune/actions/runs/51873693379. 다운로드 handoff는 메모리 검사.
 - 동일 컨트롤러/브라우저 다운로드 동작을 내부 Docker 네트워크의 실제 Auth 및 PostgREST와 연결하는 격리 Chromium 시험을 추가. 제한된 테스트 프록시, 합성 이메일 인증, 메모리 세션 및 UI 로그아웃 시 초기화, 실제 JSON 파일 읽기, 지연 응답 계정 전환 차단. 운영 SDK, Google OAuth, 실제 iPad Safari 또는 배포된 사이트의 종단간 시험은 아님. 결과 확인 전 성공 표시 금지.
+
+## 2026-12-26 실제 My Page 통합 후보
+- Chromium 다운로드 종단간 시험 성공: https://github.com/intohappyquote-ai/opportune/actions/runs/51874100520. 실제 로컬 Auth/PostgREST, 합성 계정 2개, JSON 파일 및 계정전환/로그아웃 초기화 검증. 운영 OAuth 및 iPad Safari 미검증.
+- 기존 web/account.mjs bootAccount의 명시적 격리 주입 옵션과 실제 index.html myPrivacyPanel 내부에 장착하는 held 모듈 추가. 기본 동작은 미장착, 운영 API/설정 없음. 같은 계정의 상태 재통지는 다운로드를 초기화하지 않고 계정/로그아웃 전환은 즉시 무효화. 기존 맞춤 삭제·탈퇴 안내 유지. 실제 My Page 마크업 일부와 실제 계정 부팅, 모의 SDK를 사용하는 브라우저 회귀시험 결과 확인 전 완료 표시 금지. DO_NOT_PACKAGE 유지.

@@ -193,15 +193,18 @@ export function createDeletionConfirmation(doc){
   return new Promise(resolve=>{settle=resolve;try{dialog.showModal();cancel.focus()}catch{finish(null)}});
  },cancel:()=>{if(settle)finish(null)}};
 }
-export async function bootAccount(doc=document){
+// Held integration seam only; no default export request or enabled production route.
+export async function bootAccount(doc=document,{mountHeldExport=null}={}){
  const panel=doc.getElementById('accountPanel');
  if(!panel)return;
  const status=doc.getElementById('accountStatus'),login=doc.getElementById('googleSignIn'),
  logout=doc.getElementById('accountSignOut');
  const email=doc.getElementById('accountEmail');
+ let heldExport=null,exportIdentity=null;
  let sync=null,profileSync=null,checkPanel=null,checkButton=null,checkStatus=null,checkIdentity=null,checkEpoch=0,checking=false,deleteButton=null,deleteReady=false,deleting=false,confirmationDialog=null,confirming=false,uncertainUser=null;
  const paint=({status:state,user,busy,reason})=>{
   const nextIdentity=state==='signed-in'&&!busy?user.id:null;
+  if(heldExport&&nextIdentity!==exportIdentity){exportIdentity=nextIdentity;heldExport.connect(nextIdentity);}
   if(nextIdentity!==checkIdentity){++checkEpoch;checkIdentity=nextIdentity;checking=false;deleteReady=false;confirmationDialog?.cancel();if(deleteButton)deleteButton.hidden=true;if(checkStatus)checkStatus.textContent='삭제 없이 서버 권한만 확인합니다.';}
   if(checkPanel){checkPanel.hidden=!checkIdentity;checkButton.disabled=!checkIdentity||checking||deleting||confirming||uncertainUser===checkIdentity;if(deleteButton)deleteButton.disabled=!checkIdentity||!deleteReady||checking||deleting||confirming||uncertainUser===checkIdentity;}
   window.dispatchEvent(new CustomEvent('opportune:account-state',{detail:{authenticated:state==='signed-in'&&!busy,identity:state==='signed-in'&&!busy?user.id:null}}));
@@ -224,6 +227,7 @@ export async function bootAccount(doc=document){
   const initialReason=classifyOAuthReturn(location.href,location.origin);
   const createClient=await loadSdk();
   const client=createClient(config.projectUrl,config.publishableKey,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'opportune-auth-v1'}});
+  if(typeof mountHeldExport==='function')heldExport=mountHeldExport(doc,client);
   sync=createSavedSync(client,state=>window.dispatchEvent(new CustomEvent('opportune:saved-state',{detail:state})));
   sync.clear('loading');
   profileSync=createProfileSync(client,state=>window.dispatchEvent(new CustomEvent('opportune:profile-state',{detail:state})));
@@ -273,6 +277,6 @@ export async function bootAccount(doc=document){
   window.addEventListener('opportune:saved-reload',()=>{const pending=sync.reload();if(!pending)void controller.refresh()});
   login.onclick=()=>void controller.signIn();logout.onclick=()=>void controller.signOut();
   await controller.refresh();
- }catch{if(sync)sync.clear('error');if(profileSync)profileSync.clear();if(email){email.textContent='';email.hidden=true;}window.dispatchEvent(new CustomEvent('opportune:account-state',{detail:{authenticated:false,identity:null}}));status.textContent='계정 기능을 사용할 수 없습니다. 일반 검색은 계속 이용할 수 있습니다.';login.hidden=true;logout.hidden=true}
+ }catch{heldExport?.connect(null);if(sync)sync.clear('error');if(profileSync)profileSync.clear();if(email){email.textContent='';email.hidden=true;}window.dispatchEvent(new CustomEvent('opportune:account-state',{detail:{authenticated:false,identity:null}}));status.textContent='계정 기능을 사용할 수 없습니다. 일반 검색은 계속 이용할 수 있습니다.';login.hidden=true;logout.hidden=true}
 }
 if(typeof document!=='undefined')void bootAccount();
