@@ -1,0 +1,24 @@
+name: Isolated real Auth signup switch
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-real-auth.yml']
+permissions:
+  contents: read
+jobs:
+  disposable-auth:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 17b38732a892d4ed5aabccf9f4474af2cd36589c
+          persist-credentials: false
+      - name: Verify exact test files and exercise local Auth engine
+        run: |
+          set -euo pipefail
+          test "$(git hash-object tests/open-signup-lab/real-auth-signup-switch.sh)" = "a981ebe43611605d51735440a0796759c2ef0b4f"
+          test "$(git hash-object tests/open-signup-lab/real-auth-signup-switch.py)" = "18f894b5eca385230a540e6de60a0d0482e2c933"
+          bash -n tests/open-signup-lab/real-auth-signup-switch.sh
+          python3 -m py_compile tests/open-signup-lab/real-auth-signup-switch.py
+          bash tests/open-signup-lab/real-auth-signup-switch.sh
