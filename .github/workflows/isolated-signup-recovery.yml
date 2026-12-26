@@ -12,12 +12,12 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 59f4d66adae7dd08cc6d1d63095ee05f0bd09ed9
+          ref: 130a48dd5deb687a79efc8679ed302eae1d20687
           persist-credentials: false
       - name: Verify isolated scope
         run: |
           test -f tests/open-signup-lab/DO_NOT_PACKAGE
           node tests/open-signup-lab/beta-privacy-gates.test.mjs
           bash -n tests/open-signup-lab/signup-recovery.fixture.sh
-      - name: Force receipt failure, retry and expire temporary rows
+      - name: Test rollback, lost success response, reconnect and expiry
         run: bash tests/open-signup-lab/signup-recovery.fixture.sh
