@@ -1,0 +1,19 @@
+name: Isolated Youth metadata readiness
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-youth-metadata-audit.yml']
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: |
+          test -f tests/open-signup-lab/DO_NOT_PACKAGE
+          python3 tests/test_youth_metadata_audit.py
+          python3 -O tests/test_youth_metadata_audit.py
+          python3 tests/test_publication_policy.py
