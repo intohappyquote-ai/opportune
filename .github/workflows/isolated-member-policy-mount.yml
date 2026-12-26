@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: f3aacfc3f9e9a174558c762937b097c5378d5cd9
+          ref: b48ceebf85780865ec474a6c9b02dce89dc9c2b2
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -20,15 +20,15 @@ jobs:
       - name: Verify held integration and account regression
         run: |
           set -euo pipefail
-          test "$(git hash-object web/account.mjs)" = "6f08aa5cf6b85b845e2d18b44f000a6527e6070a"
+          test "$(git hash-object web/account.mjs)" = "e766e6eef2059f0b24d295471400073e1eb01edb"
           test "$(git hash-object index.html)" = "ec95b2e916ad4db761ac4d66fa84f12e57157732"
-          test "$(git hash-object tests/open-signup-lab/member-policy-mount.mjs)" = "a52e6c9fd09736ef141e6c3ea96db5596cef1156"
+          test "$(git hash-object tests/open-signup-lab/member-policy-mount.mjs)" = "f776aadec67187dde1dbe975e33e549f06132597"
           test "$(git hash-object tests/open-signup-lab/member-policy-mount.test.mjs)" = "0047dbd34646e744fb9b5bc3faed2a416978d306"
           test "$(git hash-object tests/open-signup-lab/member-policy-mount-harness.fixture.mjs)" = "bf5ee50fd4f3848006e4cbb82d865b3bd51cfdb4"
-          test "$(git hash-object tests/open-signup-lab/policy-client.mjs)" = "6934adb95290eb4949870dda817c5cd33c8550f2"
+          test "$(git hash-object tests/open-signup-lab/policy-client.mjs)" = "f7d36587950dc83b097685bf05c828f631a6f3ee"
           test "$(git hash-object tests/open-signup-lab/member-export-mount.mjs)" = "ae3d3cb650d820df7c58c2ca151cd2044f8de6a1"
-          test "$(git hash-object tests/open-signup-lab/full-member-page-harness.fixture.mjs)" = "ea41fdac6fb60f8d149e5cda5a8ff6bfbdc19aee"
-          test "$(git hash-object tests/open-signup-lab/full-member-page.test.mjs)" = "0f328fa05939bcce6317377bcf7c6b04897b917b"
+          test "$(git hash-object tests/open-signup-lab/full-member-page-harness.fixture.mjs)" = "dcf4765c80d3aed72f7f5bd2dadeced01e99995f"
+          test "$(git hash-object tests/open-signup-lab/full-member-page.test.mjs)" = "eb5f7ca08be2064c21a5fc7192bf1e5f50d3aa5e"
           test -f tests/open-signup-lab/DO_NOT_PACKAGE
           node --test tests/account.test.mjs tests/open-signup-lab/auth-retry.test.mjs tests/open-signup-lab/oauth-return.test.mjs
           npm install --ignore-scripts --no-save --no-package-lock playwright@1.58.2
