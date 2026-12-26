@@ -1,0 +1,46 @@
+{
+  "status": "review-only",
+  "publicationAuthorized": false,
+  "items": [
+    {
+      "id": "guest-logs",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "oauth-scope-and-basis",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "optional-data-basis",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "provider-transfers",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "rights-channel",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "deletion-path",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "retention-implementation",
+      "status": "pending",
+      "evidence": null
+    },
+    {
+      "id": "effective-date-and-approval",
+      "status": "pending",
+      "evidence": null
+    }
+  ]
+}

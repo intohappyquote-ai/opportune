@@ -1,0 +1,13 @@
+name: Isolated beta privacy publication gates
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-beta-privacy-gates.yml','docs/beta-privacy-publication-gates.json','tests/open-signup-lab/beta-privacy-gates.test.mjs']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - run: node tests/open-signup-lab/beta-privacy-gates.test.mjs
