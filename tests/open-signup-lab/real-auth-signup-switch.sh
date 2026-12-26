@@ -29,7 +29,7 @@ start_auth() {
     -e API_EXTERNAL_URL=http://opportune-real-auth-engine:9999 \
     -e GOTRUE_SITE_URL=http://opportune-real-auth-engine:9999 \
     -e GOTRUE_DB_DRIVER=postgres \
-    -e GOTRUE_DB_DATABASE_URL="postgres://postgres:fixture-db-only@$db:5432/postgres?sslmode=disable" \
+    -e GOTRUE_DB_DATABASE_URL="postgres://postgres:fixture-db-only@$db:5432/postgres?sslmode=disable&options=-csearch_path%3Dauth%2Cpublic" \
     -e DB_NAMESPACE=auth -e GOTRUE_JWT_SECRET="$jwt_secret" \
     -e GOTRUE_JWT_ADMIN_ROLES=service_role -e GOTRUE_JWT_AUD=authenticated \
     -e GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated -e GOTRUE_JWT_EXP=3600 \
@@ -38,7 +38,27 @@ start_auth() {
     -e GOTRUE_DISABLE_SIGNUP="$1" supabase/gotrue@sha256:85c8323c05854ba911a8b2968c513e7e1b4cf7ebf75a30124ae923e7127cf01f >/dev/null
 }
 check() {
-  docker run --rm -i --network "$network" python:3.12-slim python - "$1" < tests/open-signup-lab/real-auth-signup-switch.py
+  if ! docker run --rm -i --network "$network" python:3.12-slim python - "$1" < tests/open-signup-lab/real-auth-signup-switch.py; then
+    # Only allowlisted diagnostics from a disposable server; never emit raw logs or tokens.
+    docker logs "$auth" 2>&1 | python3 -c '
+import json, re, sys
+for line in sys.stdin:
+    try:
+        obj = json.loads(line)
+    except ValueError:
+        continue
+    if obj.get("level") not in ("error", "fatal", "panic"):
+        continue
+    err = str(obj.get("error", ""))
+    msg = str(obj.get("msg", ""))
+    state = re.findall(r"SQLSTATE ([0-9A-Z]{5})", err)
+    rel = re.findall(r"relation \"([a-zA-Z0-9_.]+)\" does not exist", err)
+    allowed = ("Database error finding user", "Database error saving new user", "Database error creating new user", "Database error querying schema")
+    print("Auth error diagnostic:", next((x for x in allowed if x in msg), "other"), "SQLSTATE", state, "missing relations", rel)
+' || true
+    docker exec "$db" psql -X -qAt -U postgres -d postgres -c "SELECT schemaname,tablename FROM pg_tables WHERE schemaname IN ('auth','public') ORDER BY 1,2" || true
+    return 1
+  fi
 }
 start_auth false
 check seed
