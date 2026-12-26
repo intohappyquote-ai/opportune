@@ -1,0 +1,36 @@
+name: Isolated member export preview
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-member-export-preview.yml']
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 98da99838aad38e7112a0268189960a64725617c
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Verify exact held files and install browser
+        run: |
+          set -euo pipefail
+          test "$(git hash-object tests/open-signup-lab/member-export-client.mjs)" = "95bae5d7772f792956c13b60b4ca334507e00d15"
+          test "$(git hash-object tests/open-signup-lab/member-export-preview.html)" = "d153d0f20bfed5c064143aa42fdefcbafd02a4bd"
+          test "$(git hash-object tests/open-signup-lab/member-export-preview.mjs)" = "a2ee145105447cf9b85cd6d294a289d4c2904fda"
+          test "$(git hash-object tests/open-signup-lab/member-export-preview.test.mjs)" = "49fbd0989f81b599f04d86d7e50cadd1368025e4"
+          test -f tests/open-signup-lab/DO_NOT_PACKAGE
+          npm install --ignore-scripts --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+      - name: Run isolated mobile download test
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory . >/tmp/member-export-preview.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8766/tests/open-signup-lab/member-export-preview.html >/dev/null && break; sleep 1; done
+          node tests/open-signup-lab/member-export-preview.test.mjs
