@@ -66,5 +66,24 @@ elif phase == "blocked":
     status, data = call("/token?grant_type=refresh_token", {"refresh_token": refresh})
     require(status == 200 and bool(data.get("access_token")), "existing account refresh must work")
     print("PASS: unknown account denied; existing account login, identity and refresh preserved")
+elif phase in ("hook-denied", "hook-missing"):
+    # No server-side age proof provider exists yet. Client assertions cannot qualify.
+    for metadata in ({}, {"age": 13, "age_verified": False},
+                     {"age": 18, "age_verified": True, "eligible": True},
+                     {"app_metadata": {"age_verified": True}, "provider": "google"}):
+        status, data = call("/signup", {**NEW, "data": metadata})
+        if phase == "hook-denied":
+            require(status == 403 and
+                    (data.get("msg") == "Fixture: verified age evidence unavailable" or
+                     data.get("message") == "Fixture: verified age evidence unavailable"),
+                    f"expected hook rejection, received HTTP {status}")
+        else:
+            require(500 <= status < 600, f"missing hook must fail closed, received HTTP {status}")
+        require(not data.get("access_token") and not data.get("refresh_token"),
+                "unverified identity must not obtain tokens")
+    status, data = call("/token?grant_type=password", MEMBER)
+    require(status == 200 and bool(data.get("access_token")),
+            "preexisting account must still log in")
+    print("PASS: four unverified metadata variants blocked; existing account login preserved:", phase)
 else:
     raise ValueError("unknown fixture phase")

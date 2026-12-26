@@ -35,6 +35,8 @@ start_auth() {
     -e GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated -e GOTRUE_JWT_EXP=3600 \
     -e GOTRUE_EXTERNAL_EMAIL_ENABLED=true -e GOTRUE_MAILER_AUTOCONFIRM=true \
     -e GOTRUE_EXTERNAL_PHONE_ENABLED=false -e GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED=false \
+    -e GOTRUE_HOOK_BEFORE_USER_CREATED_ENABLED="${2:-false}" \
+    -e GOTRUE_HOOK_BEFORE_USER_CREATED_URI=pg-functions://postgres/public/fixture_age_deny \
     -e GOTRUE_DISABLE_SIGNUP="$1" supabase/gotrue@sha256:85c8323c05854ba911a8b2968c513e7e1b4cf7ebf75a30124ae923e7127cf01f >/dev/null
 }
 check() {
@@ -68,4 +70,17 @@ check blocked
 count=$(docker exec "$db" psql -X -qAt -U postgres -d postgres -c 'select count(*) from auth.users')
 test "$count" = 1
 echo 'PASS: actual local Auth database contains only the preexisting synthetic account'
+# Test actual before-create hook with signup generally enabled, so the hook is the barrier.
+docker rm -f "$auth" >/dev/null
+docker exec -i "$db" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres < tests/open-signup-lab/real-auth-age-deny-hook.sql
+start_auth false true
+check hook-denied
+count=$(docker exec "$db" psql -X -qAt -U postgres -d postgres -c 'select count(*) from auth.users')
+test "$count" = 1
+echo 'PASS: real before-create hook denied unverified age claims; no additional account persisted'
+docker exec "$db" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -c 'DROP FUNCTION public.fixture_age_deny(jsonb)'
+check hook-missing
+count=$(docker exec "$db" psql -X -qAt -U postgres -d postgres -c 'select count(*) from auth.users')
+test "$count" = 1
+echo 'PASS: missing hook cannot silently permit creation; existing login remains available'
 echo 'LIMIT: email/password fixture only; no Google OAuth, actual age proof, managed Auth settings or production accounts.'
