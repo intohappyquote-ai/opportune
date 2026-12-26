@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 831a18aa930c3f48ad7c6be70360c4de280fe0c3
+          ref: 814ecca3113224a7ddb304b681fcb19d644e1edf
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -21,13 +21,13 @@ jobs:
         run: |
           set -euo pipefail
           test -f tests/open-signup-lab/DO_NOT_PACKAGE
-          test "$(git hash-object web/unified-search.mjs)" = "71f5446c9054d9a8aedf6042dd86f12cdfd973cf"
-          test "$(git hash-object tests/unified-search.test.mjs)" = "9f44fcf0248f2cb87a70f68660d116d2e2cbe125"
-          test "$(git hash-object tests/homepage-search.test.mjs)" = "991272804ce951f672359b1d267f152bfb9467ba"
-          test "$(git hash-object web/interest-recommendations.mjs)" = "060d45f7885ab16ef76a7f6286b0088ace69fcf9"
-          test "$(git hash-object tests/interest-recommendations.test.mjs)" = "c99896ba89229af3c80c4578732a87fdd6ac8d85"
-          test "$(git hash-object web/account.mjs)" = "e766e6eef2059f0b24d295471400073e1eb01edb"
-          test "$(git hash-object index.html)" = "ec95b2e916ad4db761ac4d66fa84f12e57157732"
+          test "$(git hash-object web/unified-search.mjs)" = "9e99a44f89e69e77afeffe63ecbb3c99c1db9b6d"
+          test "$(git hash-object tests/unified-search.test.mjs)" = "82e436d661b2f02daf105d28b61d2e67c40b0e5d"
+          test "$(git hash-object tests/homepage-search.test.mjs)" = "f4d8df9d5a9011147cbf8b467189914c38b8bf45"
+          test "$(git hash-object web/interest-recommendations.mjs)" = "f3a89c5bcaaeae048281f98c7e3edee5eacb1f49"
+          test "$(git hash-object tests/interest-recommendations.test.mjs)" = "5a7e81e9e0091f41f4d16f7c15ee8abe82ab7cb4"
+          test "$(git hash-object web/account.mjs)" = "24df93e0a2ad2ef09c7e29df44237253d0ca46ac"
+          test "$(git hash-object index.html)" = "677ba8fa6e543150db10df77014f3c50a2f76d23"
       - name: Run search, recommendation and account regression
         run: |
           set -euo pipefail
@@ -65,7 +65,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 831a18aa930c3f48ad7c6be70360c4de280fe0c3
+          ref: 814ecca3113224a7ddb304b681fcb19d644e1edf
           persist-credentials: false
       - name: Verify integrated source and package assets
         run: |
@@ -87,6 +87,9 @@ jobs:
           python3 -O tests/test_publication_policy.py
           python3 tests/test_kstartup_feed.py
           python3 tests/test_duplicate_review.py
+          python3 tests/test_duplicate_review_report.py
+          python3 -m pip install jsonschema==4.25.1
+          python3 tests/open-signup-lab/youth-normalization.test.py
           python3 -O tests/test_duplicate_review.py
           python3 tests/open-signup-lab/release-hold-test.py
           python3 -O tests/open-signup-lab/release-hold-test.py
