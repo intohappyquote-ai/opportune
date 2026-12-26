@@ -1,0 +1,73 @@
+name: Isolated Google age hook contract
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-google-age-hook.yml']
+permissions:
+  contents: read
+jobs:
+  hook-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: root
+          POSTGRES_DB: postgres
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: aba67ee096e45a2cd0da2869d4c15cdfd2ab7b58
+          persist-credentials: false
+          path: fixture
+      - uses: actions/checkout@v6
+        with:
+          repository: supabase/auth
+          ref: 0725a1d90cd9fbbb2a26f3baf18afd400a436f66
+          persist-credentials: false
+          path: upstream
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: upstream/go.mod
+          cache: false
+      - name: Verify pinned files and prepare disposable database
+        working-directory: upstream
+        env:
+          GOTOOLCHAIN: local
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "0725a1d90cd9fbbb2a26f3baf18afd400a436f66"
+          test "$(git hash-object ../fixture/tests/open-signup-lab/google-age-hook-contract_test.go)" = "a349978d08907f5e1534597deecd906640e23e2f"
+          test "$(git hash-object ../fixture/tests/open-signup-lab/google-age-hook-contract.sql)" = "8e51f63d05e74f384147ddc436988907c620b8f4"
+          psql -v ON_ERROR_STOP=1 -f hack/init_postgres.sql postgresql://postgres:root@127.0.0.1:5432/postgres
+          make migrate_dev
+          psql -v ON_ERROR_STOP=1 -f ../fixture/tests/open-signup-lab/google-age-hook-contract.sql postgresql://postgres:root@127.0.0.1:5432/postgres
+          cp ../fixture/tests/open-signup-lab/google-age-hook-contract_test.go internal/api/opportune_google_age_hook_test.go
+      - name: Verify Google callback and hook contract
+        working-directory: upstream
+        env:
+          GOTOOLCHAIN: local
+          GOTRUE_HOOK_BEFORE_USER_CREATED_ENABLED: 'true'
+          GOTRUE_HOOK_BEFORE_USER_CREATED_URI: pg-functions://postgres/public/fixture_google_age_contract
+        run: |
+          set -euo pipefail
+          go test ./internal/api -count=1 -timeout=120s -json -run '^TestExternal$/^TestOpportuneGoogleAgeHook(DeniesNewAccount|PreservesExistingAccount)$' > /tmp/opportune-google-hook-test.json
+          python3 - <<'PY'
+          import json
+          expected = {"TestExternal/TestOpportuneGoogleAgeHookDeniesNewAccount", "TestExternal/TestOpportuneGoogleAgeHookPreservesExistingAccount"}
+          passed = {e["Test"] for e in map(json.loads, open("/tmp/opportune-google-hook-test.json")) if e.get("Action") == "pass" and e.get("Test") in expected}
+          if passed != expected:
+              raise SystemExit("Missing tests: " + str(sorted(expected - passed)))
+          for name in sorted(passed):
+              print("PASS:", name)
+          print("LIMIT: local synthetic Google userinfo only; no actual age proof or managed Auth verification.")
+          PY
