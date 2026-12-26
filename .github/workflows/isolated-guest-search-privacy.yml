@@ -1,0 +1,28 @@
+name: Isolated guest search privacy
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-guest-search-privacy.yml']
+permissions:
+  contents: read
+jobs:
+  guest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 23da3ace5000f7e8e88cd2c7fc7aaca80a601a4d
+          persist-credentials: false
+      - name: Check isolation and search source
+        run: |
+          test -f tests/open-signup-lab/DO_NOT_PACKAGE
+          node tests/open-signup-lab/guest-search-source.test.mjs
+          node tests/open-signup-lab/beta-privacy-gates.test.mjs
+      - name: Prepare Chromium
+        run: |
+          python3 -m venv "$RUNNER_TEMP/browser"
+          "$RUNNER_TEMP/browser/bin/pip" install playwright==1.56.0
+          "$RUNNER_TEMP/browser/bin/playwright" install --only-shell chromium
+      - name: Run intercepted guest searches
+        run: '"$RUNNER_TEMP/browser/bin/python" tests/open-signup-lab/guest-search-privacy-test.py'
