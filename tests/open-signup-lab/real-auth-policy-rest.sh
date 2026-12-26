@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Disposable real Auth engine, no managed Supabase project or real credentials.
+set -euo pipefail
+network=opportune-real-auth-fixture
+db=opportune-real-auth-db
+auth=opportune-real-auth-engine
+cleanup() {
+  docker rm -f opportune-real-auth-rest "$auth" "$db" >/dev/null 2>&1 || true
+  docker network rm "$network" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+docker network create --internal "$network" >/dev/null
+docker run -d --name "$db" --network "$network" -e POSTGRES_PASSWORD=fixture-db-only postgres:17-bookworm >/dev/null
+for i in $(seq 1 60); do
+  if docker exec "$db" pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1; then break; fi
+  sleep 1
+done
+docker exec -i "$db" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres <<'SQL'
+CREATE ROLE anon NOLOGIN;
+CREATE ROLE authenticated NOLOGIN;
+CREATE ROLE service_role NOLOGIN;
+CREATE ROLE supabase_auth_admin NOLOGIN;
+CREATE SCHEMA auth;
+SQL
+jwt_secret=$(openssl rand -hex 32)
+start_auth() {
+  docker run -d --name "$auth" --network "$network" \
+    -e GOTRUE_API_HOST=0.0.0.0 -e GOTRUE_API_PORT=9999 \
+    -e API_EXTERNAL_URL=http://opportune-real-auth-engine:9999 \
+    -e GOTRUE_SITE_URL=http://opportune-real-auth-engine:9999 \
+    -e GOTRUE_DB_DRIVER=postgres \
+    -e GOTRUE_DB_DATABASE_URL="postgres://postgres:fixture-db-only@$db:5432/postgres?sslmode=disable&options=-csearch_path%3Dauth%2Cpublic" \
+    -e DB_NAMESPACE=auth -e GOTRUE_JWT_SECRET="$jwt_secret" \
+    -e GOTRUE_JWT_ADMIN_ROLES=service_role -e GOTRUE_JWT_AUD=authenticated \
+    -e GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated -e GOTRUE_JWT_EXP=3600 \
+    -e GOTRUE_EXTERNAL_EMAIL_ENABLED=true -e GOTRUE_MAILER_AUTOCONFIRM=true \
+    -e GOTRUE_EXTERNAL_PHONE_ENABLED=false -e GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED=false \
+    -e GOTRUE_HOOK_BEFORE_USER_CREATED_ENABLED="${2:-false}" \
+    -e GOTRUE_HOOK_BEFORE_USER_CREATED_URI=pg-functions://postgres/public/fixture_age_deny \
+    -e GOTRUE_DISABLE_SIGNUP="$1" supabase/gotrue@sha256:85c8323c05854ba911a8b2968c513e7e1b4cf7ebf75a30124ae923e7127cf01f >/dev/null
+}
+sql() { docker exec -i "$db" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres "$@"; }
+start_auth false
+# Wait until Auth migrations are ready; the HTTP test will also verify readiness.
+docker run --rm --network "$network" python:3.12-slim python -c 'import time,urllib.request
+for i in range(60):
+ try:
+  with urllib.request.urlopen("http://opportune-real-auth-engine:9999/health",timeout=2) as r:
+   if r.status==200: break
+ except Exception: time.sleep(1)
+else: raise SystemExit("Auth health failed")'
+sql <<'SQL'
+CREATE ROLE fixture_authenticator LOGIN NOINHERIT PASSWORD 'fixture-rest-only';
+GRANT anon,authenticated TO fixture_authenticator;
+GRANT USAGE ON SCHEMA auth TO authenticated,anon;
+-- Supabase-style request claims helper; PostgREST validates JWT before setting claims.
+CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
+ SELECT (nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid
+$$;
+SQL
+sql < supabase/migrations/202612210001_saved_opportunities.sql
+sql < supabase/migrations/202612220001_account_interests.sql
+sql < supabase/migrations/202612220003_account_profile.sql
+{ printf '%s\n' "SET opportune.fixture_install='disposable-only';"; cat tests/open-signup-lab/candidate-install.sql; } | sql
+docker run -d --name opportune-real-auth-rest --network "$network" \
+ -e PGRST_DB_URI="postgres://fixture_authenticator:fixture-rest-only@$db:5432/postgres" \
+ -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon \
+ -e PGRST_JWT_SECRET="$jwt_secret" -e PGRST_JWT_AUD=authenticated \
+ postgrest/postgrest:v12.2.3 >/dev/null
+docker run --rm -i --network "$network" python:3.12-slim python - < tests/open-signup-lab/real-auth-policy-rest.py
+test "$(sql -qAt -c 'select count(*) from fixture_policy.receipts')" = 2
+echo 'PASS: exactly two own-account consent receipts, no forged records'
+echo 'LIMIT: local email Auth, PostgREST and synthetic policy only; no actual Google account or production policy.'
