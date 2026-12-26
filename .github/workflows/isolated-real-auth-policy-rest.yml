@@ -12,17 +12,23 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 1c202adf3fc895d4e5767f235c534d859e5c8cf3
+          ref: 47856ffc056d9a48fc34e4cdc36a97dd37f549cf
           persist-credentials: false
       - name: Verify exact isolated fixture and run actual JWT data API test
         run: |
           set -euo pipefail
-          test "$(git hash-object tests/open-signup-lab/real-auth-policy-rest.sh)" = "4bd65e7dbdea5149c70ba26e36be55d98481a728"
+          test "$(git hash-object tests/open-signup-lab/real-auth-policy-rest.sh)" = "f013df0de6c25290aae76d1bcc11ce61d096f8dd"
           test "$(git hash-object tests/open-signup-lab/real-auth-policy-rest.py)" = "0d0984c39a0cdca1a796394829a065f0e1fcf326"
           test "$(git hash-object supabase/migrations/202612210001_saved_opportunities.sql)" = "6d07a3fb99b5f8376a08ed0b50816b5fc6f11b87"
           test "$(git hash-object supabase/migrations/202612220001_account_interests.sql)" = "457343dc15dd388e17968587a8bc80b1832b51e6"
           test "$(git hash-object supabase/migrations/202612220003_account_profile.sql)" = "4f843e07f7f51ad2ac10d25a08018c8d48e003ab"
           test "$(git hash-object tests/open-signup-lab/candidate-install.sql)" = "8190e3766a7c79d1ec7262bc5ef9ee6eba01b41c"
+          test "$(git hash-object tests/open-signup-lab/real-auth-deletion-handler.test.mjs)" = "db9b88a4517b546c88431ca0c7e45ba02fac85aa"
+          git fetch --no-tags --depth=1 origin 2374d2cc6410f871e3192284ebe7aacd1a177e31
+          git show 2374d2cc6410f871e3192284ebe7aacd1a177e31:supabase/functions/delete-account/handler.mjs > tests/open-signup-lab/real-delete-handler.fixture.mjs
+          git show 2374d2cc6410f871e3192284ebe7aacd1a177e31:supabase/migrations/202612220002_account_delete_session.sql > tests/open-signup-lab/real-delete-session-helper.fixture.sql
+          test "$(git hash-object tests/open-signup-lab/real-delete-handler.fixture.mjs)" = "c7b532b9480f43097bfda8878d8c8fb8b910bbd0"
+          test "$(git hash-object tests/open-signup-lab/real-delete-session-helper.fixture.sql)" = "da9501ec5fdf1fb660db70feb92b489df4a19441"
           bash -n tests/open-signup-lab/real-auth-policy-rest.sh
           python3 -m py_compile tests/open-signup-lab/real-auth-policy-rest.py
           bash tests/open-signup-lab/real-auth-policy-rest.sh
