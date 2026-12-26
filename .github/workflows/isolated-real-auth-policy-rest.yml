@@ -8,16 +8,16 @@ permissions:
 jobs:
   jwt-policy:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: e4a4ef17ae183b3ff204fd2836421cc647b8b750
+          ref: ad5a96c529d0eaf8e8ef9589cfe2ef609d31eb78
           persist-credentials: false
       - name: Verify exact isolated fixture and run actual JWT data API test
         run: |
           set -euo pipefail
-          test "$(git hash-object tests/open-signup-lab/real-auth-policy-rest.sh)" = "8d1625092757795bed221c140b012fb859db46ad"
+          test "$(git hash-object tests/open-signup-lab/real-auth-policy-rest.sh)" = "b5a3a4b1fb2a1e5862688cf1c98bbbab2f7e757b"
           test "$(git hash-object tests/open-signup-lab/real-auth-policy-rest.py)" = "0d0984c39a0cdca1a796394829a065f0e1fcf326"
           test "$(git hash-object supabase/migrations/202612210001_saved_opportunities.sql)" = "6d07a3fb99b5f8376a08ed0b50816b5fc6f11b87"
           test "$(git hash-object supabase/migrations/202612220001_account_interests.sql)" = "457343dc15dd388e17968587a8bc80b1832b51e6"
@@ -36,6 +36,11 @@ jobs:
           python3 -m py_compile tests/open-signup-lab/real-auth-member-export.py
           test "$(git hash-object tests/open-signup-lab/member-export-client.mjs)" = "95bae5d7772f792956c13b60b4ca334507e00d15"
           test "$(git hash-object tests/open-signup-lab/real-auth-member-export-client.test.mjs)" = "a8a3984f005df02cfb49699865e43d31c98de571"
+          test "$(git hash-object tests/open-signup-lab/real-member-export-browser.mjs)" = "33bafd1cb84d15fe3ade5f77e6876870f6926cc6"
+          test "$(git hash-object tests/open-signup-lab/real-member-export-browser.test.mjs)" = "64c62bb043094246166cbc3a049db95fcd74cf89"
+          test "$(git hash-object tests/open-signup-lab/member-export-preview.html)" = "d153d0f20bfed5c064143aa42fdefcbafd02a4bd"
+          test -f tests/open-signup-lab/DO_NOT_PACKAGE
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --ignore-scripts --no-save --no-package-lock playwright@1.58.2
           bash -n tests/open-signup-lab/real-auth-policy-rest.sh
           python3 -m py_compile tests/open-signup-lab/real-auth-policy-rest.py
           bash tests/open-signup-lab/real-auth-policy-rest.sh
