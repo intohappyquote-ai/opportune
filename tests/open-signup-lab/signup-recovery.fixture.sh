@@ -73,7 +73,18 @@ test "$(state)" = '1|0|0|0'
 test "$(sql -c 'select count(*) from fixture_policy.attempts where accepted_at is not null and used_at is null')" = 1
 echo 'PASS: receipt failure rolled back account and consumption; original attempt remains retryable'
 sql -c 'ALTER TABLE fixture_policy.receipts DROP CONSTRAINT fixture_write_failure'
-run retry signup-recovery.fixture.py
+run lost signup-recovery.fixture.py
+fingerprint(){ sql -c 'select m.user_id,r.version,r.terms_digest,r.notice_digest,r.recorded_at from fixture_policy.members m join fixture_policy.receipts r on m.user_id=r.user_id'; }
+committed=$(fingerprint)
+test -n "$committed"
+new_id=$(sql -c 'select user_id from fixture_policy.members')
+test -n "$new_id"
+reconnect(){
+  docker run --rm -i --network "$network" -e EXPECTED_FIXTURE_ID="$new_id" python:3.12-slim python - "$1" < "$lab/signup-recovery.fixture.py"
+  test "$(fingerprint)" = "$committed"
+  test "$(sql -c 'select count(*) from auth.identities')" = 2
+}
+reconnect reconnect
 test "$(state)" = '2|1|1|1'
 test "$(sql -c 'select count(*) from auth.users u join fixture_policy.receipts r on u.id=r.user_id join fixture_policy.members m on m.user_id=u.id')" = 1
 echo 'PASS: same approval retried once and committed exactly one linked receipt'
@@ -97,5 +108,5 @@ test "$(sql -c 'select subject from fixture_policy.attempts')" = fresh
 test "$(sql -c 'select fixture_policy.sweep_expired()')" = 0
 test "$(state)" = '2|1|1|0'
 test "$(sql -c "select id from auth.users where email='existing-fixture@example.com'")" = "$original"
-run after signup-recovery.fixture.py
+reconnect after
 echo 'PASS: 206 expired rows removed in bounded batches; active attempt, both logins and receipt preserved'
