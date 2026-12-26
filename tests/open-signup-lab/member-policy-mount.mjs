@@ -1,6 +1,6 @@
 // Held test-only UI. Real legal text and backend policy release are not authorized.
 import {createPolicyController,fixtureTransport,FIXTURE_POLICY} from './policy-client.mjs';
-export function mountMemberPolicy(doc,client,request){
+export function mountMemberPolicy(doc,client,request,policy=FIXTURE_POLICY){
  const target=doc.querySelector('#myPrivacyPanel .my-setting-body');
  if(!target||typeof request!=='function')throw Error('held policy mount unavailable');
  const section=doc.createElement('section');section.id='heldMemberPolicy';section.hidden=true;
@@ -25,9 +25,9 @@ export function mountMemberPolicy(doc,client,request){
   status.textContent=({guest:'',checking:'확인 상태 조회 중…','needs-confirmation':'새 저장과 수정 전 두 항목을 확인해 주세요. 기존 데이터 열람과 삭제는 가능합니다.',ready:'시험용 약관 확인 완료','policy-outdated':'정책이 변경되었습니다. 다시 조회해 주세요.',error:'확인 상태를 검증하지 못했습니다. 기존 정보 열람과 삭제는 가능합니다.'})[s.mode];
   update();
  };
- const ctl=createPolicyController(fixtureTransport(client,request),paint,FIXTURE_POLICY);
+ const ctl=createPolicyController(fixtureTransport(client,request),paint,policy);
  terms.onchange=notice.onchange=update;
- form.onsubmit=e=>{e.preventDefault();if(!button.disabled)void ctl.confirm({...FIXTURE_POLICY,terms:terms.checked,notice:notice.checked})};
+ form.onsubmit=e=>{e.preventDefault();if(!button.disabled)void ctl.confirm({...policy,terms:terms.checked,notice:notice.checked})};
  refresh.onclick=()=>{if(owner&&!state.busy){reset();void ctl.connect(owner)}};
  section.append(title,status,form,refresh);target.prepend(section);
  return {connect(id){owner=id||null;reset();if(owner)void ctl.connect(owner);else ctl.clear()},

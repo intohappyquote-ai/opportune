@@ -1,4 +1,4 @@
-name: Isolated legal review version binding
+name: Isolated member review version binding
 on:
   push:
     branches: [dev/isolated-final-integration-ci]
@@ -33,3 +33,4 @@ jobs:
           node tests/open-signup-lab/legal-footer.test.mjs
           node tests/open-signup-lab/signup-preview.test.mjs
           node tests/open-signup-lab/review-policy-binding.test.mjs
+          node tests/open-signup-lab/member-review-binding.test.mjs
