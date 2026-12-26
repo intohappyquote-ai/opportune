@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 81278b50442632add533f76ccbaf87dd5a908ed0
+          ref: f6397e190da006bacb052e231a818ff7019df2d8
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -23,8 +23,8 @@ jobs:
           test "$(git hash-object web/account.mjs)" = "9325d37315495c5bbd9d9ae6227d2480671c334c"
           test "$(git hash-object index.html)" = "ef71f91478ac716730edfd4f764336a1aab3d139"
           test "$(git hash-object tests/open-signup-lab/member-policy-mount.mjs)" = "a52e6c9fd09736ef141e6c3ea96db5596cef1156"
-          test "$(git hash-object tests/open-signup-lab/member-policy-mount.test.mjs)" = "944faa90b98353185c29dd40a8a18148a6d93a88"
-          test "$(git hash-object tests/open-signup-lab/member-policy-mount-harness.fixture.mjs)" = "9fa7a37cf1c0d0acb3de6640a1393c20fc7bc0fb"
+          test "$(git hash-object tests/open-signup-lab/member-policy-mount.test.mjs)" = "0047dbd34646e744fb9b5bc3faed2a416978d306"
+          test "$(git hash-object tests/open-signup-lab/member-policy-mount-harness.fixture.mjs)" = "bf5ee50fd4f3848006e4cbb82d865b3bd51cfdb4"
           test "$(git hash-object tests/open-signup-lab/policy-client.mjs)" = "6934adb95290eb4949870dda817c5cd33c8550f2"
           test "$(git hash-object tests/open-signup-lab/member-export-mount.mjs)" = "ae3d3cb650d820df7c58c2ca151cd2044f8de6a1"
           test -f tests/open-signup-lab/DO_NOT_PACKAGE
