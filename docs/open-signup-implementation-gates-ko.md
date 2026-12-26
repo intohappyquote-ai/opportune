@@ -60,3 +60,8 @@
 ## 2026-12-26 감사 범위 및 회원 자체 열람
 - 내장 Auth DB 감사기록 범위 시험 성공: https://github.com/intohappyquote-ai/opportune/actions/runs/51872892053. 실제 로컬 Auth 삭제 기록에 탈퇴 회원 ID/email 잔존, 서비스 역할 귀속; 관리자 GET/list와 직접 DB 조회에는 내장 Auth 감사행 추가 없음. 관리형 서비스 전체 로그/pgAudit의 부재를 뜻하지 않는다.
 - 독립 감사 저장소 및 법적 보존 기간은 미승인. 동일 감사 시제품을 반복하는 대신 관리자 중개가 필요 없는 회원 자체 데이터 열람용 RPC를 격리 추가. SECURITY INVOKER, auth.uid(), 기존 RLS, 명시적 필드, 조회 전용, 단일 SQL statement snapshot, 다른 사용자 ID 인자 없음, 1000건 합성 상한 초과 시 부분 결과 대신 실패. 미확인 정책에도 열람 가능해야 한다. 계정 데이터 전체 열람권 응답이나 Auth 로그, 영수증/외부 사본, 브라우저 다운로드 UI, 운영 권한 설정을 포괄하지 않는다. 시험 성공 전 완료로 표시하지 않는다.
+
+## 2026-12-26 회원 자체 열람 클라이언트 연결
+- 실제 Auth JWT + 자체 열람 RPC 성공: https://github.com/intohappyquote-ai/opportune/actions/runs/51873194119. 미확인 정책 중 본인 열람, 다른 계정/비회원/위조 토큰 차단 및 데이터 불변 검증.
+- 모바일 다운로드 UI 브라우저 시험: https://github.com/intohappyquote-ai/opportune/actions/runs/51873485783 (결과 별도 확인). 가상 세션 및 응답 사용.
+- 실제 로컬 Auth 및 PostgREST에 동일 다운로드 컨트롤러를 연결한 Node 시험 추가. 응답 지연, 중복 클릭, 계정 전환 이벤트 및 이벤트 이전 SDK 세션 변경, 로그아웃, 위조 토큰과 예상 외 응답 필드 검사. 다운로드 handoff는 메모리 검증용; 실제 브라우저 전 구간, 운영 환경 및 iPad Safari를 검증한 것은 아니다. 운영 적용/정식 개인정보 전체 열람 절차 승인 전 금지.

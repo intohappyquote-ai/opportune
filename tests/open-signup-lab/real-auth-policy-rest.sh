@@ -116,4 +116,12 @@ test "$(sql -qAt -c 'select count(*) from public.saved_opportunities')" = 2
 test "$(sql -qAt -c 'select count(*) from public.account_interests')" = 2
 test "$(sql -qAt -c 'select count(*) from fixture_policy.receipts')" = 3
 echo 'PASS: self-access export caused no app data or receipt mutation'
+# Real Auth and PostgREST transport, no browser storage or actual downloaded file.
+docker run --rm --network "$network" -v "$PWD/tests/open-signup-lab:/fixture:ro" node:22-bookworm-slim \
+ node --test /fixture/real-auth-member-export-client.test.mjs
+test "$(sql -qAt -c 'select count(*) from auth.users')" = 2
+test "$(sql -qAt -c 'select count(*) from public.saved_opportunities')" = 2
+test "$(sql -qAt -c 'select count(*) from public.account_interests')" = 2
+test "$(sql -qAt -c 'select count(*) from fixture_policy.receipts')" = 3
+echo 'PASS: real export controller requests left app data and policy receipts unchanged'
 echo 'LIMIT: local email Auth, PostgREST and synthetic policy only; no actual Google account or production policy.'
