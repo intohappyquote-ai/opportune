@@ -55,6 +55,8 @@ try{
  await nav('profile');await el('profilePanel').evaluate(x=>x.open=true);await el('age').fill('21');await el('match').click();
  await el('view-personal').waitFor();assert.ok((await page.evaluate(()=>fixtureEvents)).includes('profile'));
  assert.match(await el('savedReminderStatus').textContent(),/오늘 마감 \d+건 · 1~7일 남음 \d+건/);
+ await page.waitForFunction(()=>document.querySelector('#newAlertStatus').textContent==='신규 공고 확인 기준일을 설정하세요.');
+ assert.ok(await el('newAlertOpen').isDisabled());
  const reminderText=await el('savedReminderStatus').textContent();
  const reminderCounts=reminderText.match(/오늘 마감 (\d+)건 · 1~7일 남음 (\d+)건/);
  const urgentCount=Number(reminderCounts[1])+Number(reminderCounts[2]);
@@ -93,6 +95,8 @@ try{
  await nav('personal');
  await page.waitForFunction(()=>document.querySelector('#savedReminderStatus').textContent==='오늘 마감 0건 · 1~7일 남음 0건');
  assert.ok(await el('savedReminderOpen').isDisabled());
+ await page.waitForFunction(()=>document.querySelector('#newAlertStatus').textContent==='신규 공고 확인 기준일을 설정하세요.');
+ assert.ok(await el('newAlertOpen').isDisabled());
 
  await nav('profile');await el('accountSignOut').click();await el('memberSettings').waitFor({state:'hidden'});await nav('explore');await page.locator('#results article').first().waitFor();
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
