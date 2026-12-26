@@ -1,4 +1,4 @@
-name: Isolated member review version binding
+name: Isolated login policy rotation
 on:
   push:
     branches: [dev/isolated-final-integration-ci]
@@ -34,3 +34,4 @@ jobs:
           node tests/open-signup-lab/signup-preview.test.mjs
           node tests/open-signup-lab/review-policy-binding.test.mjs
           node tests/open-signup-lab/member-review-binding.test.mjs
+          node tests/open-signup-lab/signup-policy-rotation.test.mjs

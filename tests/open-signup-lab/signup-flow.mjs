@@ -3,7 +3,8 @@
 import {createAgeEntry} from './age-entry.mjs';
 import {createPolicyController,FIXTURE_POLICY} from './policy-client.mjs';
 
-export function createSignupFlow(transport,notify){
+export function createSignupFlow(transport,notify,shownPolicy=FIXTURE_POLICY){
+ const expected=Object.freeze({...shownPolicy});
  let epoch=0,stage='age',ageState=null,policyState=null,owner=null,busy=false,preconfirmed=false;
  const emit=()=>notify(Object.freeze({stage,busy,preconfirmed,age:ageState,policy:policyState,
   fixtureMember:stage==='ready'&&owner!==null,publicSearch:true}));
@@ -14,7 +15,7 @@ export function createSignupFlow(transport,notify){
    stage=s.mode==='ready'&&!s.busy?'ready':'policy';
   }
   emit();
- });
+ },expected);
  function reset(){
   ++epoch;owner=null;stage='age';busy=false;preconfirmed=false;policy.clear();age.reset();
  }
@@ -22,7 +23,7 @@ export function createSignupFlow(transport,notify){
  function confirmAge(){return stage==='age'&&!busy&&age.confirm()}
  function confirmBeforeAuth(choices){
   if(stage!=='age'||busy||ageState?.mode!=='self-declared'||ageState.mockStarted)return false;
-  preconfirmed=choices?.terms===true&&choices?.notice===true&&choices?.version===FIXTURE_POLICY.version&&choices?.termsDigest===FIXTURE_POLICY.termsDigest&&choices?.noticeDigest===FIXTURE_POLICY.noticeDigest;
+  preconfirmed=choices?.terms===true&&choices?.notice===true&&choices?.version===expected.version&&choices?.termsDigest===expected.termsDigest&&choices?.noticeDigest===expected.noticeDigest;
   emit();return preconfirmed;
  }
  async function beginMock(){

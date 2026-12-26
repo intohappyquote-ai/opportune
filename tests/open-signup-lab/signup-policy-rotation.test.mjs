@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {createSignupFlow} from './signup-flow.mjs';
+import {FIXTURE_POLICY} from './policy-client.mjs';
+const old={...FIXTURE_POLICY},latest={version:'fixture-v2',termsDigest:'c'.repeat(64),noticeDigest:'d'.repeat(64)};
+let current=old,receipt=null,state,writes=0;
+const transport={async session(){return {id:'A',current:async()=>receipt===current.version,accept:async p=>{writes++;if(p.version!==current.version||p.termsDigest!==current.termsDigest||p.noticeDigest!==current.noticeDigest)return false;receipt=p.version;return true}}}};
+const choices=p=>({...p,terms:true,notice:true});
+function start(policy){const flow=createSignupFlow(transport,s=>state=s,policy);flow.choose('eligible');flow.confirmAge();return flow}
+let flow=start(old);
+assert.equal(flow.confirmBeforeAuth(choices(old)),true);
+current=latest;
+await flow.beginMock();
+assert.equal(state.fixtureMember,false);
+assert.equal(await flow.confirmPolicy(choices(old)),false);
+assert.equal(state.policy.mode,'policy-outdated');
+assert.equal(receipt,null);
+flow=start(latest);
+assert.equal(flow.confirmBeforeAuth(choices(old)),false);
+assert.equal(flow.confirmBeforeAuth(choices(latest)),true);
+await flow.beginMock();
+assert.equal(await flow.confirmPolicy(choices(old)),false);
+assert.equal(await flow.confirmPolicy(choices(latest)),true);
+assert.equal(state.fixtureMember,true);
+assert.equal(receipt,latest.version);
+assert.equal(writes,2);
+console.log('PASS: rotation during authentication rejects stale receipt; fresh flow requires current explicit choices');
