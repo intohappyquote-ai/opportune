@@ -93,4 +93,18 @@ test "$(sql -qAt -c 'select count(*) from auth.users')" = 2
 test "$(sql -qAt -c 'select count(*) from public.saved_opportunities')" = 2
 test "$(sql -qAt -c 'select count(*) from public.account_interests')" = 2
 echo 'PASS: denied handler requests preserved both fixture accounts and app data'
+# Inspect counts and fixed booleans only; never print raw audit payloads.
+test "$(sql -qAt -c "select count(*) from auth.audit_log_entries where payload->>'action'='user_deleted' and payload->'traits'->>'user_email'='fixture-a@example.com'")" = 1
+test "$(sql -qAt -c "select count(*) from auth.audit_log_entries l where l.payload->>'action'='user_deleted' and l.payload->>'actor_username'='service_role' and l.payload->'traits'->>'user_email'='fixture-a@example.com' and not exists (select 1 from auth.users u where u.id::text=l.payload->'traits'->>'user_id')")" = 1
+echo 'PASS: built-in deletion audit persists deleted subject ID/email and service-role actor, not individual operator attribution'
+before=$(sql -qAt -c 'select count(*) from auth.audit_log_entries')
+# The runner performs only a service-role admin GET and direct privileged SQL read.
+docker run --rm -i --network "$network" -e FIXTURE_JWT_SECRET="$jwt_secret" python:3.12-slim python - < tests/open-signup-lab/real-auth-audit-coverage.py
+test "$(sql -qAt -c "select count(*) from public.account_interests where age is not null")" = 2
+after=$(sql -qAt -c 'select count(*) from auth.audit_log_entries')
+test "$before" = "$after"
+echo 'LIMIT CONFIRMED: successful Auth admin GET and privileged SQL read did not produce built-in Auth audit rows'
+# The prior real handler test performed a logout; do not infer complete access coverage.
+test "$(sql -qAt -c "select count(*)>0 from auth.audit_log_entries where payload->>'action'='logout'")" = t
+echo 'PASS: actual Auth logout event observed'
 echo 'LIMIT: local email Auth, PostgREST and synthetic policy only; no actual Google account or production policy.'

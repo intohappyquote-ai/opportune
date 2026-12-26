@@ -51,3 +51,8 @@
 ## 2026-12-26 실제 JWT 정책 변경 및 탈퇴 경계
 - 정책 개정 후 기존 읽기/삭제 유지, 이전 정책 재확인 거절, 새 정책 확인 회원만 저장/수정 복구 및 기록 이력 보존: https://github.com/intohappyquote-ai/opportune/actions/runs/51872034446 성공.
 - 추가 검증: 실제 로컬 Auth 관리자 API hard delete와 FK cascade, 기존 발급 JWT의 잔존 유효기간 중 데이터 접근 차단, refresh 실패, 다른 회원 데이터 보존 및 동일 이메일 재가입의 신규 ID/확인 기록. 이는 운영 탈퇴 endpoint 전체 검증이나 백업·외부 로그 파기 증거가 아니다. 정책 확인 기록 파기/보존 기간은 실제 법적 근거와 승인 필요. 결과 확인 전 완료 표시 금지.
+
+## 2026-12-26 관리자 접근기록의 실제 Auth 내장 범위
+- 실제 탈퇴/세션 검증 성공: https://github.com/intohappyquote-ai/opportune/actions/runs/51872281147 및 https://github.com/intohappyquote-ai/opportune/actions/runs/51872568792. 정상 OAuth 탈퇴 전체/운영 배포 및 백업 파기 미확인.
+- Auth v2.199.0 고정 소스 adminUserDelete와 NewAuditLogEntry는 삭제 대상 ID/email/phone, actor ID/username 등을 기록한다. 서비스 역할은 개별 운영자 신원과 같지 않다. 따라서 회원 행 삭제만으로 내장 감사 로그의 개인정보까지 제거된다고 주장할 수 없다. 출처: https://github.com/supabase/auth/blob/0725a1d90cd9fbbb2a26f3baf18afd400a436f66/internal/api/admin.go 및 https://github.com/supabase/auth/blob/0725a1d90cd9fbbb2a26f3baf18afd400a436f66/internal/models/audit_log_entry.go
+- 추가 격리 시험은 내장 DB 감사행의 탈퇴 후 잔존, 서비스 역할 귀속, 관리자 GET/list 및 postgres 읽기의 내장 감사행 누락 여부만 검사한다. 플랫폼 외부 로그/pgAudit/관리형 Dashboard 범위는 검증하지 않는다. 실제 법적 보존/파기 및 독립 기록 저장 구조를 승인하기 전 운영 적용 금지. 새 시험 결과 확인 전 통과로 기록하지 않는다.
