@@ -74,3 +74,7 @@ export function interestRecommendations(rows,selected,assess){
   String(a.row['서비스명']).localeCompare(String(b.row['서비스명']),'ko')||
   String(a.row['서비스ID']).localeCompare(String(b.row['서비스ID'])));
 }
+
+export function interestConditionLabel(rank){
+ return rank===2?'입력 조건 일부 일치 · 세부 자격 확인 필요':'입력 조건 추가 확인 필요';
+}

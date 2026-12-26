@@ -113,3 +113,9 @@ if(failed.length){console.error(JSON.stringify(failed,null,2));throw Error('Reco
  const result=interestRecommendations(rows,['housing'],r=>({matchRank:r['서비스ID']==='b'?2:1,period:'open',regionKind:'match'}));
  if(result[0]?.row['서비스ID']!=='b')throw Error('Known profile comparison must precede uncertain comparison at equal availability and region');
 }
+
+{
+ const {interestConditionLabel}=await import('../web/interest-recommendations.mjs');
+ assert.equal(interestConditionLabel(2),'입력 조건 일부 일치 · 세부 자격 확인 필요');
+ for(const rank of [1,0,null,undefined,3])assert.equal(interestConditionLabel(rank),'입력 조건 추가 확인 필요');
+}
