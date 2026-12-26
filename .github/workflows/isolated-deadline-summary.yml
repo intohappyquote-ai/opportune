@@ -1,0 +1,21 @@
+name: Isolated deadline summary
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-deadline-summary.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: |
+          test -f tests/open-signup-lab/DO_NOT_PACKAGE
+          node tests/opportunity-tracker.test.mjs
+          node tests/unified-search.test.mjs

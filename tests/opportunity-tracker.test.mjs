@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {savedOverview,filterSaved,newlyRegistered} from '../web/opportunity-tracker.mjs';
+import {savedOverview,filterSaved,newlyRegistered,deadlineSummary} from '../web/opportunity-tracker.mjs';
 const row=(id,period,days,registered)=>({'서비스ID':id,period,days,registered});
 const rows=[row('a','open',0,21),row('b','open',7,20),row('c','open',8,19),row('d','always',null,18),row('e','upcoming',null,22),row('f','unknown',null,null),row('g','closed',null,21)];
 const view=savedOverview(rows,new Set([...rows.map(r=>r['서비스ID']),'missing']),x=>x);
@@ -17,3 +17,15 @@ assert.deepEqual(newlyRegistered(rows,19,21,x=>x.registered).map(x=>x['서비스
 assert.deepEqual(newlyRegistered(rows,null,21,x=>x.registered),[]);
 assert.deepEqual(newlyRegistered(rows,22,21,x=>x.registered),[]);
 console.log('Saved opportunity and registration checks: 13/13');
+
+const extra=[...rows,row('h','open',1,21),row('i','open',3,21),row('j','open',4,21),row('k','open',null,21),row('l','open',-1,21),row('m','open',1.5,21)];
+const expanded=savedOverview(extra,new Set([...extra.map(r=>r['서비스ID']),'missing']),x=>x);
+const before=JSON.stringify(expanded);
+const summary=deadlineSummary(expanded);
+assert.deepEqual(summary.counts,{today:1,next3:2,next7:2,later:1,unknown:4});
+assert.equal(summary.missingCount,1);
+assert.deepEqual(summary.buckets.next3.map(x=>x.row['서비스ID']),['h','i']);
+assert.deepEqual(summary.buckets.next7.map(x=>x.row['서비스ID']),['j','b']);
+assert.equal(JSON.stringify(expanded),before);
+assert.deepEqual(deadlineSummary(savedOverview([],new Set(),x=>x)).counts,{today:0,next3:0,next7:0,later:0,unknown:0});
+console.log('Deadline summary checks: 6/6');

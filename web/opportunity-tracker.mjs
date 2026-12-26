@@ -32,3 +32,14 @@ export function newlyRegistered(rows,seenThrough,today,registrationDay){
   return Number.isInteger(d)&&d>seenThrough&&d<=today;
  }).sort((a,b)=>registrationDay(b)-registrationDay(a)||String(a['서비스ID']).localeCompare(String(b['서비스ID'])));
 }
+
+// Snapshot-only deadline buckets; unknown dates never imply an imminent deadline.
+export function deadlineSummary(overview){
+ const buckets={today:[],next3:[],next7:[],later:[],unknown:[]};
+ for(const item of overview.items){
+  if(item.period==='unknown'||(item.period==='open'&&item.days===null)){buckets.unknown.push(item);continue;}
+  if(item.period!=='open'||!Number.isInteger(item.days)||item.days<0)continue;
+  buckets[item.days===0?'today':item.days<=3?'next3':item.days<=7?'next7':'later'].push(item);
+ }
+ return {buckets,counts:Object.fromEntries(Object.entries(buckets).map(([k,v])=>[k,v.length])),missingCount:overview.missing.length};
+}
