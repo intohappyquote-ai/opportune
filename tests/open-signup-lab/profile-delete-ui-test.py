@@ -1,5 +1,6 @@
 """Offline profile UI test. Real page and profile sync, synthetic auth and storage."""
 import runpy
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright, expect
@@ -7,6 +8,7 @@ from playwright.sync_api import sync_playwright, expect
 LAB = Path(__file__).resolve().parent
 ROOT = LAB.parents[1]
 INDEX = runpy.run_path(str(LAB / "guest-search-privacy-test.py"))["INDEX"]
+INDEX["data"][0]["등록일시"] = "2026-12-27 00:00:00"
 
 
 def check(browser):
@@ -33,6 +35,7 @@ def check(browser):
         return route.fulfill(status=404, body="")
 
     context.route("**/*", serve)
+    page.clock.set_fixed_time(datetime.fromisoformat("2026-12-26T23:59:00+09:00"))
     page.goto("https://opportune.invalid/")
     expect(page.locator("#homeCount")).to_contain_text("1건")
     page.evaluate("""async () => {
@@ -42,6 +45,12 @@ def check(browser):
       const client={auth:{getUser:async()=>({data:{user:{id:'A'}}})},from(name){
         if(name!=='account_interests')throw Error('unexpected write');
         return {select:()=>({eq:()=>({maybeSingle:async()=>({data:row})})}),
+          upsert:async payload=>{
+            if(Object.keys(payload).sort().join(',')!=='seen_through,user_id'||payload.user_id!=='A')
+              throw Error('unexpected profile fields');
+            row={...row,...payload};
+            return {};
+          },
           delete:()=>({eq:async(key,id)=>{
             if(key!=='user_id'||id!=='A')throw Error('bad scope');
             if(++attempt===2)row=null;
@@ -73,6 +82,28 @@ def check(browser):
     expect(page.locator("#myProfileCount")).to_have_text("0")
     expect(page.locator("#myCloudCount")).to_have_text("1")
     expect(page.locator("#memberSettings")).to_be_visible()
+    personal = page.locator('nav [data-go="personal"]')
+    alert = page.locator("#newAlertStatus")
+    show = page.locator("#newAlertOpen")
+    mark = page.locator("#markChecked")
+    personal.click()
+    expect(alert).to_contain_text("기준일을 설정")
+    mark.click()
+    expect(alert).to_have_text("신규 공고 0건")
+    expect(show).to_be_disabled()
+    page.clock.set_fixed_time(datetime.fromisoformat("2026-12-27T00:01:00+09:00"))
+    page.locator('nav [data-go="profile"]').click()
+    personal.click()
+    expect(alert).to_have_text("신규 공고 1건")
+    expect(show).to_be_enabled()
+    show.click()
+    expect(page.locator("#results h2")).to_have_text(INDEX["data"][0]["서비스명"])
+    personal.click()
+    mark.click()
+    expect(alert).to_have_text("신규 공고 0건")
+    expect(show).to_be_disabled()
+    expect(page.locator("#newSinceStatus")).to_contain_text("2026-12-27")
+    print("PASS KST rollover: unset, 0, 1, open result, mark checked, 0")
     if errors:
         raise AssertionError(errors)
     context.close()
