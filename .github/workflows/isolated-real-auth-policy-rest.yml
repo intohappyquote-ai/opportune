@@ -12,12 +12,12 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 47856ffc056d9a48fc34e4cdc36a97dd37f549cf
+          ref: b522e5121bcb87b5a79b48deca561f4a1013192e
           persist-credentials: false
       - name: Verify exact isolated fixture and run actual JWT data API test
         run: |
           set -euo pipefail
-          test "$(git hash-object tests/open-signup-lab/real-auth-policy-rest.sh)" = "f013df0de6c25290aae76d1bcc11ce61d096f8dd"
+          test "$(git hash-object tests/open-signup-lab/real-auth-policy-rest.sh)" = "348f6a6d718a8d6946b09a16532c510b8ab5de43"
           test "$(git hash-object tests/open-signup-lab/real-auth-policy-rest.py)" = "0d0984c39a0cdca1a796394829a065f0e1fcf326"
           test "$(git hash-object supabase/migrations/202612210001_saved_opportunities.sql)" = "6d07a3fb99b5f8376a08ed0b50816b5fc6f11b87"
           test "$(git hash-object supabase/migrations/202612220001_account_interests.sql)" = "457343dc15dd388e17968587a8bc80b1832b51e6"
@@ -29,6 +29,8 @@ jobs:
           git show 2374d2cc6410f871e3192284ebe7aacd1a177e31:supabase/migrations/202612220002_account_delete_session.sql > tests/open-signup-lab/real-delete-session-helper.fixture.sql
           test "$(git hash-object tests/open-signup-lab/real-delete-handler.fixture.mjs)" = "c7b532b9480f43097bfda8878d8c8fb8b910bbd0"
           test "$(git hash-object tests/open-signup-lab/real-delete-session-helper.fixture.sql)" = "da9501ec5fdf1fb660db70feb92b489df4a19441"
+          test "$(git hash-object tests/open-signup-lab/real-auth-audit-coverage.py)" = "fa191511e1baa9d9be9fd9170822621e13643413"
+          python3 -m py_compile tests/open-signup-lab/real-auth-audit-coverage.py
           bash -n tests/open-signup-lab/real-auth-policy-rest.sh
           python3 -m py_compile tests/open-signup-lab/real-auth-policy-rest.py
           bash tests/open-signup-lab/real-auth-policy-rest.sh
