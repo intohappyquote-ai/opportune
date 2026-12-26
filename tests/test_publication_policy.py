@@ -1,6 +1,9 @@
 import importlib.util
 import unittest
 import json
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
 from copy import deepcopy
 
@@ -8,9 +11,12 @@ ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('builder', ROOT/'scripts/build-unified-search.py')
 b=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(b)
+feed_spec=importlib.util.spec_from_file_location('feed', ROOT/'scripts/build-kstartup-feed.py')
+feed=importlib.util.module_from_spec(feed_spec)
+feed_spec.loader.exec_module(feed)
 REGISTRY=json.loads((ROOT/'schemas/source-reuse-registry.json').read_text(encoding='utf8'))
 ROW={'id':'kstartup:123','title':'창업 지원','type':'startup','summary':'unreviewed body','provider':{'name':'공공기관','kind':'unknown','phone':'secret'},
-'source':{'key':'kstartup','recordId':'123','url':'https://www.k-startup.go.kr/example','collectedAt':'2026-12-21T00:00:00Z','reuseStatus':'verified'},
+'source':{'key':'kstartup','recordId':'123','url':'https://www.k-startup.go.kr/example','collectedAt':'2026-12-21T00:00:00Z','reuseStatus':'verified','licenseUrl':'https://www.data.go.kr/data/15125364/openapi.do'},
 'categories':['사업화'],'eligibility':{'text':'unreviewed eligibility','classification':{'private':'data'}},
 'application':{'url':'https://other.example','status':'dated','start':'2026-12-01','end':'2026-12-31'},
 'dates':{},'searchTerms':['private'],'sourceDetails':{'phone':'secret'}}
@@ -44,6 +50,64 @@ class PolicyTests(unittest.TestCase):
         self.assertNotIn('secret',str(result))
         self.assertNotIn('sourceDetails',result)
         self.assertNotIn('private',str(result))
+    def test_source_license_must_match_catalog(self):
+        self.approve()
+        for value in (None, '', 'https://www.data.go.kr/data/15143273/openapi.do'):
+            with self.subTest(license=value):
+                self.row['source']['licenseUrl']=value
+                result=self.build()
+                self.assertEqual((result['totalCount'],result['excludedCount']),(0,1))
+        del self.row['source']['licenseUrl']
+        self.assertEqual(self.build()['totalCount'],0)
+    def test_registry_catalog_must_match(self):
+        self.approve()
+        self.registry['sources']['kstartup']['catalogUrl']='https://example.org/catalog'
+        self.assertEqual(self.build()['totalCount'],0)
+    def test_feed_only_promotes_schema_defined_reuse_states(self):
+        self.approve()
+        rows=[]
+        for i,state in enumerate(('unverified','verified','restricted','pending',None,True)):
+            row=deepcopy(self.row)
+            row['source'].update(recordId=str(i),reuseStatus=state)
+            row['id']='kstartup:'+str(i)
+            rows.append(row)
+        missing=deepcopy(self.row)
+        missing['id']='kstartup:missing'
+        missing['source']['recordId']='missing'
+        del missing['source']['reuseStatus']
+        rows.append(missing)
+        original=deepcopy(rows)
+        result,excluded=feed.build({'data':rows,'metadata':{'count':len(rows)}},self.registry)
+        self.assertEqual([r['id'] for r in result['data']],['kstartup:0','kstartup:1'])
+        self.assertEqual(result['excludedCount'],5)
+        self.assertEqual(excluded,{'restricted':1,'invalid_reuse_status':4})
+        self.assertTrue(all(r['source']['reuseStatus']=='verified' for r in result['data']))
+        self.assertEqual(rows,original)
+    def test_feed_invalid_state_only_fails(self):
+        self.approve()
+        for value in ('pending', None, True):
+            with self.subTest(state=value):
+                self.row['source']['reuseStatus']=value
+                with self.assertRaises(ValueError):
+                    feed.build({'data':[self.row],'metadata':{'count':1}},self.registry)
+    def test_feed_cli_pending_deployment_never_writes_publication(self):
+        self.approve()
+        self.registry['sources']['kstartup']['deploymentStatus']='pending'
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            source,registry,out,report=(root/name for name in ('input.json','registry.json','publication.json','report.json'))
+            source.write_text(json.dumps({'data':[self.row],'metadata':{'count':1}}),encoding='utf8')
+            registry.write_text(json.dumps(self.registry),encoding='utf8')
+            cmd=[sys.executable,str(ROOT/'scripts/build-kstartup-feed.py'),'--input',str(source),
+                 '--registry',str(registry),'--output',str(out),'--report',str(report)]
+            subprocess.run(cmd,capture_output=True,text=True,check=True)
+            self.assertFalse(json.loads(report.read_text(encoding='utf8'))['published'])
+            self.assertFalse(out.exists())
+            report.unlink()
+            blocked=subprocess.run(cmd+['--publish'],capture_output=True,text=True)
+            self.assertNotEqual(blocked.returncode,0)
+            self.assertFalse(out.exists())
+            self.assertFalse(report.exists())
     def test_spoofed_link_blocked(self):
         self.approve()
         self.row['source']['url']='https://k-startup.go.kr.example.org/path'

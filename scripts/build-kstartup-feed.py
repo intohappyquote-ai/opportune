@@ -34,8 +34,14 @@ def build(doc, registry):
         if src['key'] != 'kstartup' or ident in ids or ident != 'kstartup:'+src['recordId']:
             raise ValueError('Source identity mismatch')
         ids.add(ident)
-        if src.get('reuseStatus') == 'restricted':
+        status = src.get('reuseStatus')
+        if status == 'restricted':
             excluded['restricted'] += 1
+            continue
+        # Only schema-defined states can enter the approved metadata projection.
+        # Missing/unknown states must never be silently promoted to verified.
+        if status not in ('unverified', 'verified'):
+            excluded['invalid_reuse_status'] += 1
             continue
         if src.get('licenseUrl') != policy.KSTARTUP_CATALOG:
             excluded['license_mismatch'] += 1
