@@ -92,3 +92,7 @@
 - 전체 index.html과 브랜치 공공데이터 스냅샷·가상 인증 통합 CI 51876836858 성공. 기존 계정 8/8, 마이페이지 2개 및 전체 화면 브라우저 시험. https://github.com/intohappyquote-ai/opportune/actions/runs/51876836858
 - 별도 감사 저장소 도입 전 PostgreSQL 17 + 실제 pgAudit 패키지의 로컬 범위 확인을 추가. 직접 조회 및 rollback, relation/접속 역할/IP, shared role과 caller-selected application_name, 반환값 미포함 여부, parameter off에도 SQL 리터럴이 남는지, 일반 역할의 설정 변경 거절 및 superuser의 감사 비활성화 가능성을 시험한다. Docker 이미지와 PGDG 패키지의 정확한 설치 버전은 실행에서 확인하며 관리형 Supabase 버전/설정과 동일하다고 가정하지 않는다. 실행 결과 확인 전 통과 표시 금지.
 - 문서 근거: https://github.com/pgaudit/pgaudit 및 https://access.crunchydata.com/documentation/pgaudit/17.0/ . 로컬 stderr 기록은 독립 장기 보존, 실제 관리자 귀속, 대상 회원 전체 식별, 기록 실패 시 접근 차단, 운영 Dashboard/API 범위의 증거가 아니다. 실제 회원자료/운영 DB/신규 서비스/비용/배포 변경 없음. 원래 공개 NO-GO와 DO_NOT_PACKAGE 유지.
+
+## 2026-12-26 감사 결과 및 미승인 배포 차단 강화
+- 실제 PostgreSQL 17/pgAudit 17.2 격리 시험 성공: https://github.com/intohappyquote-ai/opportune/actions/runs/51878491420. 일반 역할의 설정 변경 거절, 직접 조회/롤백 기록, SQL/관계/역할/접속지 기록 확인. 반환값 미기록, 공유 역할 귀속 한계, SQL 리터럴 잔존, superuser 우회 가능 확인. 관리형 Supabase(이전 화면 default_version 17.1), 독립 보존 및 실제 작업자 귀속 미검증. 감사 저장소 선택/비용/운영 변경 보류.
+- 전체 UI 통합 이후 추가된 mountHeldExport/mountHeldPolicy/held-write-blocked 등 미승인 코드 식별자를 기존 정적 패키저 차단 목록에 추가. 브랜치 hold 표시가 누락되고 일부 파일만 반영되는 경우에도 시험용 UI/API가 패키지화되지 않도록 보강. 실제 후보 index.html/account.mjs 각각을 복사한 오프라인 시험, 인증 활성 설정에서도 SDK 다운로드 전 차단 및 기존 패키지 보존 검증 추가. 문자열 검사와 기존 hold는 방어 계층이며 임의 변조나 모든 배포 경로에 대한 완전한 보안 보증은 아니다. 운영 배포/병합 및 hold 제거 금지. 새 CI 확인 전 성공 표시 금지.

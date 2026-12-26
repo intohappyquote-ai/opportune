@@ -111,7 +111,10 @@ def package(root,dest):
         # Defense in depth for an accidentally cherry-picked fixture dependency.
         blocked = ('fixture saved quota reached', 'fixture_accept_policy',
                    'fixture_policy_current', 'open-signup-lab/', 'beta-invite-lab/',
-                   'Browser-side retry guard only.')
+                   'Browser-side retry guard only.',
+                   'mountHeldExport', 'mountHeldPolicy', 'opportune:held-write-blocked',
+                   'fixture_export_own_app_data', 'heldMemberExport', 'heldMemberPolicy',
+                   'member-export-mount.mjs', 'member-policy-mount.mjs')
         for name in files:
             if name.endswith(('.mjs','.html')):
                 source=(temp/name).read_text(encoding='utf-8')
