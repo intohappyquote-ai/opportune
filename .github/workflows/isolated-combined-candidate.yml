@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 814ecca3113224a7ddb304b681fcb19d644e1edf
+          ref: a8d94f216e7f5e5193af8cdb0cdf714a8c63835d
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -27,7 +27,8 @@ jobs:
           test "$(git hash-object web/interest-recommendations.mjs)" = "f3a89c5bcaaeae048281f98c7e3edee5eacb1f49"
           test "$(git hash-object tests/interest-recommendations.test.mjs)" = "5a7e81e9e0091f41f4d16f7c15ee8abe82ab7cb4"
           test "$(git hash-object web/account.mjs)" = "24df93e0a2ad2ef09c7e29df44237253d0ca46ac"
-          test "$(git hash-object index.html)" = "677ba8fa6e543150db10df77014f3c50a2f76d23"
+          test "$(git hash-object index.html)" = "e173dfc06484b33da5529ee922203210cc14d1b3"
+          test "$(git hash-object web/account-profile.mjs)" = "7adad3da80698b9b6cb87a39661dc73ac774a250"
       - name: Run search, recommendation and account regression
         run: |
           set -euo pipefail
@@ -65,7 +66,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 814ecca3113224a7ddb304b681fcb19d644e1edf
+          ref: a8d94f216e7f5e5193af8cdb0cdf714a8c63835d
           persist-credentials: false
       - name: Verify integrated source and package assets
         run: |
@@ -83,6 +84,8 @@ jobs:
       - name: Offline source rights, duplicate review and package regression
         run: |
           set -euo pipefail
+          test "$(git hash-object scripts/package-static-site.py)" = "799fbc4f4d44cdcd83e89236c3710b3f7378c592"
+          test "$(git hash-object tests/open-signup-lab/release-hold-test.py)" = "00075e4011383a8fb0454a95dcf0c04a33dce5b6"
           python3 tests/test_publication_policy.py
           python3 -O tests/test_publication_policy.py
           python3 tests/test_kstartup_feed.py
@@ -99,3 +102,27 @@ jobs:
           grep -q 'Isolated signup candidate is not approved for release' /tmp/opportune-hold.log
           test ! -e /tmp/opportune-forbidden-release
           git diff --exit-code
+
+  privacy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: a8d94f216e7f5e5193af8cdb0cdf714a8c63835d
+          persist-credentials: false
+      - name: Check isolation and search source
+        run: |
+          test -f tests/open-signup-lab/DO_NOT_PACKAGE
+          node --test tests/open-signup-lab/profile-minimization.test.mjs
+          node tests/open-signup-lab/guest-search-source.test.mjs
+          node tests/open-signup-lab/beta-privacy-gates.test.mjs
+      - name: Prepare Chromium
+        run: |
+          python3 -m venv "$RUNNER_TEMP/browser"
+          "$RUNNER_TEMP/browser/bin/pip" install playwright==1.56.0
+          "$RUNNER_TEMP/browser/bin/playwright" install --only-shell chromium
+      - name: Test profile deletion and retry
+        run: '"$RUNNER_TEMP/browser/bin/python" tests/open-signup-lab/profile-delete-ui-test.py'
+      - name: Run intercepted guest searches
+        run: '"$RUNNER_TEMP/browser/bin/python" tests/open-signup-lab/guest-search-privacy-test.py'
