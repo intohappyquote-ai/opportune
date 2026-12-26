@@ -39,3 +39,6 @@
 - Auth 엔진 v2.199.0 (이미지 digest sha256:85c8323c05854ba911a8b2968c513e7e1b4cf7ebf75a30124ae923e7127cf01f) + 일회용 PostgreSQL의 직접 이메일 가입 차단, 기존 로그인/세션 갱신 및 신규 계정 미생성 검증 성공: https://github.com/intohappyquote-ai/opportune/actions/runs/51869998372. 초기 HTTP 500은 auth 검색 경로 지정 후 해소됐다.
 - 다음 시험: upstream Auth v2.199.0 소스 커밋 0725a1d90cd9fbbb2a26f3baf18afd400a436f66의 공식 Google OAuth callback 테스트 4개만 별도 실행. 실제 Google 계정/키/운영 프로젝트는 사용하지 않는다. upstream 가상 공급자 응답으로 신규 가입 허용 기준선, 신규 가입 차단, 이메일 누락 거절, 기존 회원 로그인 유지 검증. 실제 Google OIDC 연령 증명, 계정 연결 전반, 관리형 운영 버전과의 일치 또는 PKCE 전 구간의 증거가 아니다. 일반 공개 NO-GO 유지.
 - source: https://github.com/supabase/auth/blob/0725a1d90cd9fbbb2a26f3baf18afd400a436f66/internal/api/external_google_test.go
+
+## 2026-12-26 연령 증거 도입 후보
+실제 before-create Hook 차단 성공 (https://github.com/intohappyquote-ai/opportune/actions/runs/51870722003), Google Hook 결속 시험은 진행 중. 실제 공급자 비교 및 필수 연동 계약은 age-proof-provider-decision-ko.md 참조. 무료 독립 연령 증거 미확인, 계약 및 비용 승인 전 신규 공개 가입 금지 유지.
