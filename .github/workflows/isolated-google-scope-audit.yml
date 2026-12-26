@@ -1,0 +1,13 @@
+name: Isolated Google scope audit
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-google-scope-audit.yml','tests/open-signup-lab/google-scope-audit*']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - run: node tests/open-signup-lab/google-scope-audit.test.mjs

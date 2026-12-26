@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {auditGoogleScopes as audit} from './google-scope-audit.mjs';
+assert.equal(audit('openid email profile').status,'expected');
+assert.equal(audit('openid https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile').status,'expected');
+assert.equal(audit('openid email').status,'incomplete');
+assert.equal(audit('openid email profile https://www.googleapis.com/auth/drive').status,'unexpected-scope');
+assert.deepEqual(audit('https://accounts.google.com/?state=secret'),{status:'unexpected-scope'});
+assert.equal(audit('').status,'unverified');
+assert.equal(audit(null).status,'unverified');
+console.log('PASS: expected scope aliases, incomplete and elevated scope detection, no raw input output');
