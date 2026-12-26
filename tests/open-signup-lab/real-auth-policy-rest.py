@@ -1,5 +1,6 @@
 """Real Auth JWT -> PostgREST -> existing RLS plus held policy. Synthetic identities only."""
 import json
+import sys
 import time
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
@@ -31,6 +32,45 @@ for _ in range(60):
     except (URLError,TimeoutError): pass
     time.sleep(1)
 else: raise RuntimeError("PostgREST not ready")
+def login(label):
+    status,data=call(AUTH,"/token?grant_type=password",{"email":label+"@example.com","password":"Fixture-only-Strong-password-123!"})
+    expect(status==200 and bool(data.get("access_token")),"existing account login HTTP "+str(status))
+    return data["user"]["id"],data["access_token"]
+def rotation():
+    a,ta=login("fixture-a")
+    b,tb=login("fixture-b")
+    def rpc(name,token,body):
+        return call(REST,"/rpc/"+name,body,token)
+    old={"v":"fixture-v1","t":"a"*64,"n":"b"*64,"accept_terms":True,"ack_notice":True}
+    new={**old,"v":"fixture-v2","t":"c"*64}
+    expect(rpc("fixture_policy_current",ta,{})==(200,False),"A stale receipt")
+    expect(rpc("fixture_policy_current",tb,{})==(200,False),"B stale receipt")
+    status,data=call(REST,"/saved_opportunities",None,ta)
+    expect(status==200 and len(data)==1 and data[0]["opportunity_id"]=="a-only","old saves readable")
+    status,data=call(REST,"/account_interests",None,ta)
+    expect(status==200 and len(data)==1 and data[0]["age"]==21,"old profile readable")
+    expect(call(REST,"/saved_opportunities",{"opportunity_id":"stale"},ta)[0]==403,"stale save blocked")
+    expect(call(REST,"/account_interests?user_id=eq."+a,{"age":22},ta,"PATCH")==(200,[]),"stale update blocked")
+    expect(rpc("fixture_accept_policy",ta,old)==(200,False),"old receipt cannot renew")
+    status,data=call(REST,"/saved_opportunities?opportunity_id=eq.a-only",None,ta,"DELETE")
+    expect(status==200 and len(data)==1,"own saved deletion preserved")
+    status,data=call(REST,"/account_interests?user_id=eq."+a,None,ta,"DELETE")
+    expect(status==200 and len(data)==1,"own profile deletion preserved")
+    expect(call(REST,"/saved_opportunities",None,ta)==(200,[]),"own saves removed")
+    expect(call(REST,"/account_interests",None,ta)==(200,[]),"own profile removed")
+    expect(call(REST,"/account_interests",{"interests":["housing"]},ta)[0]==403,"recreate blocked until acknowledgement")
+    expect(rpc("fixture_accept_policy",ta,new)==(200,True),"new receipt")
+    expect(rpc("fixture_policy_current",ta,{})==(200,True),"A ready after new receipt")
+    expect(rpc("fixture_policy_current",tb,{})==(200,False),"B remains stale")
+    expect(call(REST,"/saved_opportunities",{"opportunity_id":"renewed"},ta)[0]==201,"A new save after acknowledgement")
+    expect(call(REST,"/account_interests",{"interests":["education"],"age":22},ta)[0]==201,"A profile after acknowledgement")
+    expect(call(REST,"/saved_opportunities",{"opportunity_id":"blocked-b"},tb)[0]==403,"B still blocked")
+    expect(call(REST,"/saved_opportunities",None,tb)==(200,[]),"B cannot read renewed A save")
+    print("PASS: rotated policy blocks stale writes, preserves own reads/deletes, rejects old receipt, and restores only reaccepted account")
+if len(sys.argv)>1:
+    expect(sys.argv[1:]==["rotation"],"unknown phase")
+    rotation()
+    sys.exit(0)
 a,ta=member("fixture-a")
 b,tb=member("fixture-b")
 def rpc(name,token,body):

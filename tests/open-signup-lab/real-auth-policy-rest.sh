@@ -70,4 +70,11 @@ docker run -d --name opportune-real-auth-rest --network "$network" \
 docker run --rm -i --network "$network" python:3.12-slim python - < tests/open-signup-lab/real-auth-policy-rest.py
 test "$(sql -qAt -c 'select count(*) from fixture_policy.receipts')" = 2
 echo 'PASS: exactly two own-account consent receipts, no forged records'
+# Rotate only the synthetic policy; do not touch existing accounts or records.
+sql -c "UPDATE fixture_policy.current_policy SET version='fixture-v2', terms_digest=repeat('c',64) WHERE singleton"
+docker run --rm -i --network "$network" python:3.12-slim python - rotation < tests/open-signup-lab/real-auth-policy-rest.py
+test "$(sql -qAt -c 'select count(*) from fixture_policy.receipts')" = 3
+test "$(sql -qAt -c "select count(*) from fixture_policy.receipts where version='fixture-v1'")" = 2
+test "$(sql -qAt -c "select count(*) from fixture_policy.receipts where version='fixture-v2'")" = 1
+echo 'PASS: policy rotation preserved receipt history and only the accepting account got a new receipt'
 echo 'LIMIT: local email Auth, PostgREST and synthetic policy only; no actual Google account or production policy.'

@@ -42,3 +42,8 @@
 
 ## 2026-12-26 연령 증거 도입 후보
 실제 before-create Hook 차단 성공 (https://github.com/intohappyquote-ai/opportune/actions/runs/51870722003), Google Hook 결속 시험은 진행 중. 실제 공급자 비교 및 필수 연동 계약은 age-proof-provider-decision-ko.md 참조. 무료 독립 연령 증거 미확인, 계약 및 비용 승인 전 신규 공개 가입 금지 유지.
+
+## 2026-12-26 실제 Auth 및 개인정보 API 검증
+- Google callback/Hook 결속 시험 2/2 성공: https://github.com/intohappyquote-ai/opportune/actions/runs/51871141874. 독립 연령 증거 공급자 및 긍정 가입 경로 미확정.
+- 실제 Auth JWT + PostgREST + 기존 RLS 및 가상 약관 확인 통합 성공: https://github.com/intohappyquote-ai/opportune/actions/runs/51871677469. 위조 토큰, 비회원, 계정 교차 접근, 확인 전 쓰기, 중복 확인 기록 차단. 실제 운영 Auth 및 정식 약관 증거 아님.
+- 추가 검증: 동일 격리 환경에서 정책 버전 변경 후 읽기/삭제 유지, 쓰기 제한, 새 확인 기록과 기존 기록 보존. 결과 확인 전 완료로 표시하지 않는다. 정식 보존 기간, 처리 근거 및 운영 적용 미승인.
