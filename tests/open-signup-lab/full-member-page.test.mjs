@@ -42,6 +42,16 @@ try{
  await nav('explore');await page.locator('#results article button').first().click();
  await page.waitForFunction(()=>fixtureEvents.includes('save'));
  await nav('saved');await page.locator('#results article').first().waitFor();assert.equal(await page.locator('#results article').count(),1);
+ assert.equal(await el('savedFilter').inputValue(),'all');
+ await el('deadlineBreakdown').evaluate(x=>x.open=true);
+ for(const key of ['today','next3','next7','later','unknown']){
+  await page.locator('[data-saved-filter="deadline-'+key+'"]').click();
+  assert.equal(await el('savedFilter').inputValue(),'deadline-'+key);
+  assert.equal(await page.locator('#results article').count(),Number(await el('deadline-'+key).textContent()));
+ }
+ await page.locator('[data-saved-filter="all"]').click();
+ assert.equal(await page.locator('#results article').count(),1);
+
  await nav('profile');await el('profilePanel').evaluate(x=>x.open=true);await el('age').fill('21');await el('match').click();
  await el('view-personal').waitFor();assert.ok((await page.evaluate(()=>fixtureEvents)).includes('profile'));
  // Policy rotation while a previously approved member is still on the site.

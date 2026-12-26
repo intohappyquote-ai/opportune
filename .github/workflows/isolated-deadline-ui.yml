@@ -1,4 +1,4 @@
-name: Isolated deadline filter UI
+name: Isolated deadline filter default and browser regression
 on:
   push:
     branches: [dev/isolated-final-integration-ci]
