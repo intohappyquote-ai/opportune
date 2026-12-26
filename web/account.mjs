@@ -237,12 +237,12 @@ export async function bootAccount(doc=document,{mountHeldExport=null,mountHeldPo
   profileSync=createProfileSync(client,state=>window.dispatchEvent(new CustomEvent('opportune:profile-state',{detail:state})));
   window.addEventListener('opportune:profile-write',e=>{
    if(e.detail.kind==='delete'||permitHeldWrite())void profileSync.write(e.detail.value,e.detail.kind);
-   else heldPolicy?.explainBlocked();
+   else{heldPolicy?.explainBlocked();window.dispatchEvent(new CustomEvent('opportune:held-write-blocked',{detail:{kind:'profile'}}));}
   });
   window.addEventListener('opportune:profile-reload',()=>{const pending=profileSync.reload();if(!pending)void controller.refresh()});
   window.addEventListener('opportune:saved-change',e=>{
    if(permitHeldWrite()||!e.detail.add?.length)void sync.change(e.detail.add,e.detail.remove);
-   else{heldPolicy?.explainBlocked();if(e.detail.remove?.length)void sync.change([],e.detail.remove)}
+   else{heldPolicy?.explainBlocked();window.dispatchEvent(new CustomEvent('opportune:held-write-blocked',{detail:{kind:'saved'}}));if(e.detail.remove?.length)void sync.change([],e.detail.remove)}
   });
   if(deletionTestEntry(location.href,sessionStorage)){
    checkPanel=doc.createElement('section');checkPanel.className='delete-settings';checkPanel.hidden=true;checkPanel.id='deleteTestPanel';confirmationDialog=createDeletionConfirmation(doc);
