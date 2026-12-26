@@ -66,20 +66,21 @@ function queryTerms(query) {
 
 // Shared with the existing GOV24 page; keep the region and profile filters there.
 function compileTerms(query) {
-  const seen=new Set();
-  return queryTerms(query).filter(w=>{
-    const key=groups.find(g=>g.includes(w))?.[0]??w;
-    if(seen.has(key))return false;
-    seen.add(key);return true;
-  }).map(w => ({w, alt:(groups.find(g=>g.includes(w))??[]).filter(a=>a!==w)}));
+  const terms=new Map();
+  for(const w of queryTerms(query)){
+    const group=groups.find(g=>g.includes(w))??[w],key=group[0];
+    if(!terms.has(key))terms.set(key,{w,alt:group.filter(a=>a!==w),direct:[w]});
+    else terms.get(key).direct.push(w);
+  }
+  return [...terms.values()];
 }
 function scoreFields(fields, terms) {
   let score=0;
   const matchedTerms=[];
-  for (const {w,alt} of terms) {
+  for (const {w,alt,direct=[w]} of terms) {
     let best=0,matchType="";
     for (const [field,weight] of fields) {
-      if (field.includes(w)&&(weight*2>best||(weight*2===best&&matchType==="related"))) {best=weight*2;matchType="direct";}
+      if (direct.some(a=>field.includes(a))&&(weight*2>best||(weight*2===best&&matchType==="related"))) {best=weight*2;matchType="direct";}
       else if (alt.some(a=>field.includes(a))&&weight>best) {best=weight;matchType="related";}
     }
     if (!best) return {score:-1,matchedTerms};

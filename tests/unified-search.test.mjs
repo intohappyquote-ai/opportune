@@ -138,3 +138,9 @@ if(benchFailures.length){
  if(scoreFields(fields,compileTerms('월세 임차료')).score!==scoreFields(fields,compileTerms('월세')).score)throw Error('Synonym repetition inflated relevance');
  if(compileTerms('월세 임차료 청년').length!==2)throw Error('Independent constraint lost');
 }
+
+for(const title of ['청년월세지원','청년임차료지원']){
+ const fields=[[title,12]];
+ check('synonym order invariant '+title,scoreFields(fields,compileTerms('월세 임차료')).score===scoreFields(fields,compileTerms('임차료 월세')).score);
+ check('both explicit aliases direct '+title,scoreFields(fields,compileTerms('월세 임차료')).score===24);
+}
