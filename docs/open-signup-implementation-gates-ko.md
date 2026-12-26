@@ -34,3 +34,8 @@
 
 ## 다음 작업 규칙
 새로운 증거 없이 같은 가상 가입 테스트를 확장하지 않는다. A/B의 실질적인 연령 증명·서버 차단 후보를 비교하고 승인 필요 사항을 운영자에게 전달한다. 문서 C와 감사 D의 미확정 항목을 병행할 수 있다. 실제 설정 변경, 사용자 생성, 운영 DB, 병합, 배포, 비용은 사전 승인 전 금지.
+
+## 2026-12-26 후속 근거
+- Auth 엔진 v2.199.0 (이미지 digest sha256:85c8323c05854ba911a8b2968c513e7e1b4cf7ebf75a30124ae923e7127cf01f) + 일회용 PostgreSQL의 직접 이메일 가입 차단, 기존 로그인/세션 갱신 및 신규 계정 미생성 검증 성공: https://github.com/intohappyquote-ai/opportune/actions/runs/51869998372. 초기 HTTP 500은 auth 검색 경로 지정 후 해소됐다.
+- 다음 시험: upstream Auth v2.199.0 소스 커밋 0725a1d90cd9fbbb2a26f3baf18afd400a436f66의 공식 Google OAuth callback 테스트 4개만 별도 실행. 실제 Google 계정/키/운영 프로젝트는 사용하지 않는다. upstream 가상 공급자 응답으로 신규 가입 허용 기준선, 신규 가입 차단, 이메일 누락 거절, 기존 회원 로그인 유지 검증. 실제 Google OIDC 연령 증명, 계정 연결 전반, 관리형 운영 버전과의 일치 또는 PKCE 전 구간의 증거가 아니다. 일반 공개 NO-GO 유지.
+- source: https://github.com/supabase/auth/blob/0725a1d90cd9fbbb2a26f3baf18afd400a436f66/internal/api/external_google_test.go

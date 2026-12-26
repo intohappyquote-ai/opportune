@@ -1,0 +1,68 @@
+name: Isolated upstream Google OAuth signup switch
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-google-oauth.yml']
+permissions:
+  contents: read
+jobs:
+  google-callback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: root
+          POSTGRES_DB: postgres
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: supabase/auth
+          ref: 0725a1d90cd9fbbb2a26f3baf18afd400a436f66
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Prepare disposable upstream database
+        env:
+          GOTOOLCHAIN: local
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "0725a1d90cd9fbbb2a26f3baf18afd400a436f66"
+          psql -v ON_ERROR_STOP=1 -f hack/init_postgres.sql postgresql://postgres:root@127.0.0.1:5432/postgres
+          make migrate_dev
+      - name: Run only exact upstream local Google callback tests
+        env:
+          GOTOOLCHAIN: local
+        run: |
+          set -euo pipefail
+          go test ./internal/api -count=1 -timeout=120s -json -run '^TestExternal$/^TestSignupExternalGoogle(_AuthorizationCode|DisableSignupErrorWhenNoUser|DisableSignupErrorWhenEmptyEmail|DisableSignupSuccessWithPrimaryEmail)$' > /tmp/opportune-google-test.json
+          python3 - <<'PY'
+          import json
+          expected = {
+              "TestExternal/TestSignupExternalGoogle_AuthorizationCode",
+              "TestExternal/TestSignupExternalGoogleDisableSignupErrorWhenNoUser",
+              "TestExternal/TestSignupExternalGoogleDisableSignupErrorWhenEmptyEmail",
+              "TestExternal/TestSignupExternalGoogleDisableSignupSuccessWithPrimaryEmail",
+          }
+          passed = set()
+          for line in open("/tmp/opportune-google-test.json"):
+              event = json.loads(line)
+              if event.get("Action") == "pass" and event.get("Test") in expected:
+                  passed.add(event["Test"])
+          if passed != expected:
+              raise SystemExit("Expected Google callback tests missing: " + str(sorted(expected-passed)))
+          for name in sorted(passed):
+              print("PASS:", name)
+          print("LIMIT: pinned upstream Auth source, mocked Google provider, no actual Google account or age evidence.")
+          PY
