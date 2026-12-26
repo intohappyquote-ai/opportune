@@ -1,0 +1,28 @@
+name: Isolated real Auth policy REST
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-real-auth-policy-rest.yml']
+permissions:
+  contents: read
+jobs:
+  jwt-policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 4885398b976e826ebbedacd7fafc9722d68d2443
+          persist-credentials: false
+      - name: Verify exact isolated fixture and run actual JWT data API test
+        run: |
+          set -euo pipefail
+          test "$(git hash-object tests/open-signup-lab/real-auth-policy-rest.sh)" = "54cdda33d68710f96d08c4edb47e6f69274a0b18"
+          test "$(git hash-object tests/open-signup-lab/real-auth-policy-rest.py)" = "637e3c1d017d526b64c8410cce99abb1309aafce"
+          test "$(git hash-object supabase/migrations/202612210001_saved_opportunities.sql)" = "6d07a3fb99b5f8376a08ed0b50816b5fc6f11b87"
+          test "$(git hash-object supabase/migrations/202612220001_account_interests.sql)" = "457343dc15dd388e17968587a8bc80b1832b51e6"
+          test "$(git hash-object supabase/migrations/202612220003_account_profile.sql)" = "4f843e07f7f51ad2ac10d25a08018c8d48e003ab"
+          test "$(git hash-object tests/open-signup-lab/candidate-install.sql)" = "8190e3766a7c79d1ec7262bc5ef9ee6eba01b41c"
+          bash -n tests/open-signup-lab/real-auth-policy-rest.sh
+          python3 -m py_compile tests/open-signup-lab/real-auth-policy-rest.py
+          bash tests/open-signup-lab/real-auth-policy-rest.sh
