@@ -124,4 +124,13 @@ test "$(sql -qAt -c 'select count(*) from public.saved_opportunities')" = 2
 test "$(sql -qAt -c 'select count(*) from public.account_interests')" = 2
 test "$(sql -qAt -c 'select count(*) from fixture_policy.receipts')" = 3
 echo 'PASS: real export controller requests left app data and policy receipts unchanged'
+# Browser runner remains on the same internal-only Docker network.
+docker run --rm --network "$network" --ipc=host \
+ -v "$PWD:/fixture-repo:ro" -w /fixture-repo mcr.microsoft.com/playwright:v1.58.2-noble \
+ node tests/open-signup-lab/real-member-export-browser.test.mjs
+test "$(sql -qAt -c 'select count(*) from auth.users')" = 2
+test "$(sql -qAt -c 'select count(*) from public.saved_opportunities')" = 2
+test "$(sql -qAt -c 'select count(*) from public.account_interests')" = 2
+test "$(sql -qAt -c 'select count(*) from fixture_policy.receipts')" = 3
+echo 'PASS: real browser export left member and policy rows unchanged'
 echo 'LIMIT: local email Auth, PostgREST and synthetic policy only; no actual Google account or production policy.'

@@ -65,3 +65,8 @@
 - 실제 Auth JWT + 자체 열람 RPC 성공: https://github.com/intohappyquote-ai/opportune/actions/runs/51873194119. 미확인 정책 중 본인 열람, 다른 계정/비회원/위조 토큰 차단 및 데이터 불변 검증.
 - 모바일 다운로드 UI 브라우저 시험: https://github.com/intohappyquote-ai/opportune/actions/runs/51873485783 (결과 별도 확인). 가상 세션 및 응답 사용.
 - 실제 로컬 Auth 및 PostgREST에 동일 다운로드 컨트롤러를 연결한 Node 시험 추가. 응답 지연, 중복 클릭, 계정 전환 이벤트 및 이벤트 이전 SDK 세션 변경, 로그아웃, 위조 토큰과 예상 외 응답 필드 검사. 다운로드 handoff는 메모리 검증용; 실제 브라우저 전 구간, 운영 환경 및 iPad Safari를 검증한 것은 아니다. 운영 적용/정식 개인정보 전체 열람 절차 승인 전 금지.
+
+## 2026-12-26 다운로드 브라우저·서버 연결
+- 가상 세션 모바일 브라우저 시험 성공: https://github.com/intohappyquote-ai/opportune/actions/runs/51873485783.
+- 실제 로컬 Auth/REST 다운로드 컨트롤러 시험 성공: https://github.com/intohappyquote-ai/opportune/actions/runs/51873693379. 다운로드 handoff는 메모리 검사.
+- 동일 컨트롤러/브라우저 다운로드 동작을 내부 Docker 네트워크의 실제 Auth 및 PostgREST와 연결하는 격리 Chromium 시험을 추가. 제한된 테스트 프록시, 합성 이메일 인증, 메모리 세션 및 UI 로그아웃 시 초기화, 실제 JSON 파일 읽기, 지연 응답 계정 전환 차단. 운영 SDK, Google OAuth, 실제 iPad Safari 또는 배포된 사이트의 종단간 시험은 아님. 결과 확인 전 성공 표시 금지.
