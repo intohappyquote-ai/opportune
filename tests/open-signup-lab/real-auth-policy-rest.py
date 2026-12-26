@@ -1,5 +1,9 @@
 """Real Auth JWT -> PostgREST -> existing RLS plus held policy. Synthetic identities only."""
+import base64
+import hashlib
+import hmac
 import json
+import os
 import sys
 import time
 from urllib.request import Request, urlopen
@@ -67,9 +71,65 @@ def rotation():
     expect(call(REST,"/saved_opportunities",{"opportunity_id":"blocked-b"},tb)[0]==403,"B still blocked")
     expect(call(REST,"/saved_opportunities",None,tb)==(200,[]),"B cannot read renewed A save")
     print("PASS: rotated policy blocks stale writes, preserves own reads/deletes, rejects old receipt, and restores only reaccepted account")
+def deletion():
+    # A real local admin JWT, not a production service-role credential.
+    # The random secret is passed only to this disposable process, never printed.
+    def b64(value):
+        return base64.urlsafe_b64encode(value).decode().rstrip("=")
+    header=b64(json.dumps({"alg":"HS256","typ":"JWT"}).encode())
+    payload=b64(json.dumps({"role":"service_role","aud":"authenticated","exp":int(time.time())+120}).encode())
+    unsigned=header+"."+payload
+    admin=unsigned+"."+b64(hmac.new(os.environ["FIXTURE_JWT_SECRET"].encode(),unsigned.encode(),hashlib.sha256).digest())
+    a,ta=login("fixture-a")
+    b,tb=login("fixture-b")
+    status,session=call(AUTH,"/token?grant_type=password",{"email":"fixture-a@example.com","password":"Fixture-only-Strong-password-123!"})
+    expect(status==200 and bool(session.get("refresh_token")),"A refresh token obtained")
+    ta=session["access_token"]
+    refresh=session["refresh_token"]
+    def rpc(name,token,body):
+        return call(REST,"/rpc/"+name,body,token)
+    new={"v":"fixture-v2","t":"c"*64,"n":"b"*64,"accept_terms":True,"ack_notice":True}
+    expect(rpc("fixture_accept_policy",tb,new)==(200,True),"B reaccepts before A deletion")
+    expect(call(REST,"/saved_opportunities",{"opportunity_id":"b-only"},tb)[0]==201,"B saved data")
+    expect(call(REST,"/account_interests",{"interests":["housing"],"age":30},tb)[0]==201,"B profile")
+    expect(call(AUTH,"/admin/users/"+a,None,tb,"DELETE")[0] in (401,403),"ordinary B token cannot delete A")
+    expect(call(AUTH,"/user",None,ta)[0]==200,"A still exists before admin deletion")
+    status,_=call(AUTH,"/admin/users/"+a,{"should_soft_delete":False},admin,"DELETE")
+    expect(status==200,"actual Auth hard delete HTTP "+str(status))
+    expect(call(AUTH,"/user",None,ta)[0] in (401,403,404),"deleted identity cannot be verified")
+    status,data=call(AUTH,"/token?grant_type=refresh_token",{"refresh_token":refresh})
+    expect(status in (400,401,403,404) and not (isinstance(data,dict) and data.get("access_token")),"deleted identity cannot refresh")
+    # A previously issued JWT may remain cryptographically valid until expiration.
+    # Prove no residual app data access or receipt recreation, not instant JWT revocation.
+    for table in ("saved_opportunities","account_interests"):
+        status,data=call(REST,"/"+table,None,ta)
+        expect((status==200 and data==[]) or status in (401,403),"deleted identity reads no rows")
+    status,data=rpc("fixture_policy_current",ta,{})
+    expect((status==200 and data is False) or status in (401,403),"deleted identity has no current receipt")
+    status,data=rpc("fixture_accept_policy",ta,new)
+    expect(status in (401,403) or (status==409 and data.get("code")=="23503"),"deleted identity cannot recreate receipt")
+    expect(call(REST,"/saved_opportunities",{"opportunity_id":"deleted-write"},ta)[0] in (401,403,409),"deleted identity cannot save")
+    expect(call(REST,"/account_interests",{"interests":["housing"]},ta)[0] in (401,403,409),"deleted identity cannot create profile")
+    status,data=call(REST,"/saved_opportunities",None,tb)
+    expect(status==200 and len(data)==1 and data[0]["opportunity_id"]=="b-only","B save preserved")
+    status,data=call(REST,"/account_interests",None,tb)
+    expect(status==200 and len(data)==1 and data[0]["age"]==30,"B profile preserved")
+    expect(rpc("fixture_policy_current",tb,{})==(200,True),"B receipt preserved")
+    c,tc=member("fixture-a")
+    expect(c!=a and c!=b,"re-registration receives new identity")
+    expect(rpc("fixture_policy_current",tc,{})==(200,False),"re-registration needs fresh acknowledgement")
+    expect(call(REST,"/saved_opportunities",None,tc)==(200,[]),"no old saves restored")
+    expect(call(REST,"/account_interests",None,tc)==(200,[]),"no old profile restored")
+    expect(call(REST,"/saved_opportunities",{"opportunity_id":"preaccept-c"},tc)[0]==403,"re-registration blocked before receipt")
+    expect(rpc("fixture_accept_policy",tc,new)==(200,True),"new identity receipt")
+    expect(call(REST,"/saved_opportunities",{"opportunity_id":"c-only"},tc)[0]==201,"new account own save")
+    expect(call(REST,"/account_interests",{"interests":["education"],"age":25},tc)[0]==201,"new account own profile")
+    status,data=call(REST,"/saved_opportunities",None,ta)
+    expect((status==200 and data==[]) or status in (401,403),"old token cannot access re-registered identity")
+    print("PASS: actual admin hard deletion, refresh denial, stale JWT data isolation, surviving member and clean re-registration")
 if len(sys.argv)>1:
-    expect(sys.argv[1:]==["rotation"],"unknown phase")
-    rotation()
+    expect(sys.argv[1:] in (["rotation"],["deletion"]),"unknown phase")
+    (rotation if sys.argv[1]=="rotation" else deletion)()
     sys.exit(0)
 a,ta=member("fixture-a")
 b,tb=member("fixture-b")

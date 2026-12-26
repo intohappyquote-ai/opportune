@@ -47,3 +47,7 @@
 - Google callback/Hook 결속 시험 2/2 성공: https://github.com/intohappyquote-ai/opportune/actions/runs/51871141874. 독립 연령 증거 공급자 및 긍정 가입 경로 미확정.
 - 실제 Auth JWT + PostgREST + 기존 RLS 및 가상 약관 확인 통합 성공: https://github.com/intohappyquote-ai/opportune/actions/runs/51871677469. 위조 토큰, 비회원, 계정 교차 접근, 확인 전 쓰기, 중복 확인 기록 차단. 실제 운영 Auth 및 정식 약관 증거 아님.
 - 추가 검증: 동일 격리 환경에서 정책 버전 변경 후 읽기/삭제 유지, 쓰기 제한, 새 확인 기록과 기존 기록 보존. 결과 확인 전 완료로 표시하지 않는다. 정식 보존 기간, 처리 근거 및 운영 적용 미승인.
+
+## 2026-12-26 실제 JWT 정책 변경 및 탈퇴 경계
+- 정책 개정 후 기존 읽기/삭제 유지, 이전 정책 재확인 거절, 새 정책 확인 회원만 저장/수정 복구 및 기록 이력 보존: https://github.com/intohappyquote-ai/opportune/actions/runs/51872034446 성공.
+- 추가 검증: 실제 로컬 Auth 관리자 API hard delete와 FK cascade, 기존 발급 JWT의 잔존 유효기간 중 데이터 접근 차단, refresh 실패, 다른 회원 데이터 보존 및 동일 이메일 재가입의 신규 ID/확인 기록. 이는 운영 탈퇴 endpoint 전체 검증이나 백업·외부 로그 파기 증거가 아니다. 정책 확인 기록 파기/보존 기간은 실제 법적 근거와 승인 필요. 결과 확인 전 완료 표시 금지.

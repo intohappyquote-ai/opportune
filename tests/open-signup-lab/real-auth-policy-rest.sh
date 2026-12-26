@@ -77,4 +77,12 @@ test "$(sql -qAt -c 'select count(*) from fixture_policy.receipts')" = 3
 test "$(sql -qAt -c "select count(*) from fixture_policy.receipts where version='fixture-v1'")" = 2
 test "$(sql -qAt -c "select count(*) from fixture_policy.receipts where version='fixture-v2'")" = 1
 echo 'PASS: policy rotation preserved receipt history and only the accepting account got a new receipt'
+# Only this disposable runner receives the randomly generated local signing secret.
+docker run --rm -i --network "$network" -e FIXTURE_JWT_SECRET="$jwt_secret" python:3.12-slim python - deletion < tests/open-signup-lab/real-auth-policy-rest.py
+test "$(sql -qAt -c 'select count(*) from auth.users')" = 2
+test "$(sql -qAt -c 'select count(*) from public.saved_opportunities')" = 2
+test "$(sql -qAt -c 'select count(*) from public.account_interests')" = 2
+test "$(sql -qAt -c 'select count(*) from fixture_policy.receipts')" = 3
+test "$(sql -qAt -c "select count(*) from fixture_policy.receipts r left join auth.users u on r.user_id=u.id where u.id is null")" = 0
+echo 'PASS: actual Auth hard deletion cascaded; surviving and freshly registered accounts retained only their own rows'
 echo 'LIMIT: local email Auth, PostgREST and synthetic policy only; no actual Google account or production policy.'
