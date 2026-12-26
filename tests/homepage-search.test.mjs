@@ -93,6 +93,7 @@ try {
   assert.equal(await page.locator('#results article').count(),4);
   await page.locator('#q').fill('창업');
   await page.waitForFunction(title=>document.querySelector('#results h2')?.textContent===title,feed.data[0].title);
+  assert.match(await page.locator('#results [data-search-evidence]').first().textContent(),/창업.*직접 일치.*신청 자격 판단 아님/);
   assert.equal(await page.locator('#results article').count(),1);
   assert.match(await page.locator('#results article').textContent(),/K-Startup/);
   await page.locator('#results article details summary').click();
