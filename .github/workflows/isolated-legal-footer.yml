@@ -1,0 +1,33 @@
+name: Isolated legal footer review
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-legal-footer.yml']
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: |
+          test -f tests/open-signup-lab/DO_NOT_PACKAGE
+          git fetch --no-tags --depth=1 origin db66f2d2285e7267929aeeac5107b771cb609582
+          src=$(mktemp -d)
+          mkdir -p "$src/docs" "$src/tests/legal-preview"
+          git show db66f2d2285e7267929aeeac5107b771cb609582:tests/legal-preview/render_preview.py > "$src/tests/legal-preview/render_preview.py"
+          cp docs/privacy-policy-review-v2-ko.md docs/terms-of-service-review-v2-ko.md "$src/docs/"
+          python3 tests/open-signup-lab/render-policy-pages.py --source "$src" --revision v2
+          rm -rf "$src"
+          npm install --ignore-scripts --no-save --no-package-lock playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8766 --bind 127.0.0.1 >/tmp/legal.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8766/index.html >/dev/null && break; sleep 1; done
+          node tests/open-signup-lab/legal-footer.test.mjs
