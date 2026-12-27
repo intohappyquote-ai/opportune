@@ -1,0 +1,66 @@
+name: Isolated exact public offer navigation
+on:
+  push:
+    branches: [dev/isolated-final-integration-ci]
+    paths: ['.github/workflows/isolated-exact-offer-navigation.yml']
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 'b949168e71aaf3b6c3ace7f4bf21811b59f1d30f'
+          path: before
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: '147cabe98073418b80248de04f6aedbeee0cd653'
+          path: candidate
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Verify isolated inputs
+        run: |
+          test "$(git -C before rev-parse HEAD)" = 'b949168e71aaf3b6c3ace7f4bf21811b59f1d30f'
+          test "$(git -C candidate rev-parse HEAD)" = '147cabe98073418b80248de04f6aedbeee0cd653'
+          test -f candidate/tests/open-signup-lab/DO_NOT_PACKAGE
+      - name: Install browser
+        working-directory: candidate
+        run: |
+          npm install --ignore-scripts --no-save --no-package-lock playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Reproduce exact defect then verify fix and neighboring flows
+        working-directory: candidate
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8764 --bind 127.0.0.1 --directory ../before >/tmp/before.log 2>&1 &
+          a=$!
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/candidate.log 2>&1 &
+          b=$!
+          python3 -m http.server 8766 --bind 127.0.0.1 >/tmp/member.log 2>&1 &
+          c=$!
+          trap 'kill "$a" "$b" "$c" 2>/dev/null || true' EXIT
+          for port in 8764 8765 8766; do
+            for i in {1..20}; do curl -fsS "http://127.0.0.1:$port/index.html" >/dev/null && break; sleep 1; done
+            curl -fsS "http://127.0.0.1:$port/index.html" >/dev/null
+          done
+          if TEST_ORIGIN=http://127.0.0.1:8764 node tests/open-signup-lab/exact-offer-navigation.test.mjs >/tmp/baseline-result.log 2>&1; then
+            echo 'Baseline did not reproduce the navigation defect'; exit 1
+          fi
+          cat /tmp/baseline-result.log
+          grep -q 'duplicate-title home click must show exactly one selected ID' /tmp/baseline-result.log
+          echo 'PASS: old page reproduced duplicate-title defect'
+          node tests/open-signup-lab/exact-offer-navigation.test.mjs
+          node tests/homepage-search.test.mjs
+          node tests/open-signup-lab/full-member-page.test.mjs
+          node tests/open-signup-lab/beta-privacy-gates.test.mjs
+          if python3 scripts/package-static-site.py --output /tmp/forbidden-release >/tmp/package-hold.log 2>&1; then
+            echo 'Unapproved candidate unexpectedly packaged'; exit 1
+          fi
+          grep -q 'Isolated signup candidate is not approved for release' /tmp/package-hold.log
+          test ! -e /tmp/forbidden-release
+          echo 'PASS: release remains held'
