@@ -44,3 +44,26 @@ export function deadlineSummary(overview){
  }
  return {buckets,counts:Object.fromEntries(Object.entries(buckets).map(([k,v])=>[k,v.length])),missingCount:overview.missing.length};
 }
+
+
+// A usable current list is evidence of list presence, never of application closure.
+// Empty, malformed or duplicate-ID lists are not evidence for bulk cleanup.
+export function hasUsableOpportunitySnapshot(doc){
+ if(!doc||!Array.isArray(doc.data)||doc.data.length===0||doc.totalCount!==doc.data.length)return false;
+ const ids=new Set();
+ for(const row of doc.data){
+  const id=row?.['서비스ID'];
+  if(typeof id!=='string'||!id.trim()||ids.has(id))return false;
+  ids.add(id);
+ }
+ return true;
+}
+// Unknown namespaces are protected until their own source can be evaluated.
+export function partitionMissingSaved(ids,{gov24=false,kstartup=false}={}){
+ const absent=[],unverified=[];
+ for(const id of ids){
+  const verified=typeof id==='string'&&(id.startsWith('kstartup:')?kstartup===true:!id.includes(':')&&gov24===true);
+  (verified?absent:unverified).push(id);
+ }
+ return {absent,unverified};
+}
