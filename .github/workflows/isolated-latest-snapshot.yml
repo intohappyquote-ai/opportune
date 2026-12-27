@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   snapshot:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
@@ -30,11 +30,14 @@ jobs:
           cp snapshot/opportunities.json snapshot/conditions.json candidate/
           cp -a snapshot/lite/. candidate/lite/
           test -f candidate/tests/open-signup-lab/DO_NOT_PACKAGE
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
       - name: Install disposable browser
         working-directory: candidate
         run: |
           npm install --ignore-scripts --no-save --no-package-lock playwright@1.58.2
-          npx playwright install --only-shell chromium
+          npx playwright install --with-deps chromium
       - name: Current data search, member flow and release hold
         working-directory: candidate
         run: |
