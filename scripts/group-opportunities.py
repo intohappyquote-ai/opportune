@@ -1,23 +1,36 @@
 """Group only explicitly reviewed cross-source pairs; retain all original records."""
-import argparse, json, os, tempfile
+import argparse, importlib.util, json, os, tempfile
 from pathlib import Path
 from collections import Counter
 
+_spec=importlib.util.spec_from_file_location('duplicate_discovery',Path(__file__).with_name('find-duplicates.py'))
+_discovery=importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_discovery)
+
 def group(doc, candidates, approvals):
+    # Recompute from current records; old previews or edited evidence cannot
+    # authorize a group. A fresh report is required after any record change.
+    expected=_discovery.discover(doc)
+    if candidates!=expected:
+        raise ValueError('Stale or inconsistent candidate report; regenerate and review')
     rows=doc['data']; by={r['id']:r for r in rows}
-    if len(by)!=len(rows) or doc['totalCount']!=len(rows) or candidates['inputCount']!=len(rows): raise ValueError('Input mismatch')
-    pairs={tuple(sorted(c['ids'])):c for c in candidates['candidates']}
-    if len(pairs)!=len(candidates['candidates']): raise ValueError('Duplicate candidate')
+    pairs={tuple(c['ids']):c for c in expected['candidates']}
+    if not isinstance(approvals, list): raise ValueError('Invalid approvals')
     used=set(); groups=[]
     for a in approvals:
+        if (not isinstance(a, dict) or not isinstance(a.get('ids'), list)
+                or len(a['ids'])!=2 or any(not isinstance(i, str) for i in a['ids'])
+                or not isinstance(a.get('reason'), str) or not a['reason'].strip()):
+            raise ValueError('Invalid approval')
         ids=tuple(sorted(a['ids']))
-        if len(ids)!=2 or ids not in pairs or not a.get('reason','').strip(): raise ValueError('Invalid approval')
+        if ids not in pairs: raise ValueError('Invalid approval')
         if any(i not in by or i in used for i in ids): raise ValueError('Unknown or overlapping ID')
         if pairs[ids]['conflicts']: raise ValueError('Conflicting candidate requires separate investigation')
         if by[ids[0]]['source']['key']==by[ids[1]]['source']['key']: raise ValueError('Same source')
         used.update(ids); groups.append({'id':ids[0],'memberIds':list(ids),'reviewReason':a['reason']})
     groups.extend({'id':i,'memberIds':[i]} for i in sorted(by) if i not in used)
-    assert Counter(i for g in groups for i in g['memberIds'])==Counter(by.keys())
+    if Counter(i for g in groups for i in g['memberIds'])!=Counter(by.keys()):
+        raise ValueError('Record preservation check failed')
     return {'schemaVersion':1,'recordCount':len(rows),'groupCount':len(groups),'approvedPairs':len(approvals),'pendingPairs':len(pairs)-len(approvals),'groups':groups}
 
 def main():
