@@ -12,19 +12,19 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: 'd7dd9790e9441153f5c35967a9b1259a1fee0fb9'
+          ref: 'fc4da6b2e7e26bf2c424ea3f7e6e0aefa34d5aac'
           path: candidate
           persist-credentials: false
       - uses: actions/checkout@v6
         with:
-          ref: '42d3c10ee5f6544490af6cb4aff8bdab25628a87'
+          ref: '46677a2862a1d463a1dedc228e6e55822a141677'
           path: snapshot
           persist-credentials: false
       - name: Verify provenance, round-trip and delta
         run: |
           set -euo pipefail
-          test "$(git -C snapshot rev-parse HEAD)" = '42d3c10ee5f6544490af6cb4aff8bdab25628a87'
-          test "$(git -C candidate rev-parse HEAD)" = 'd7dd9790e9441153f5c35967a9b1259a1fee0fb9'
+          test "$(git -C snapshot rev-parse HEAD)" = '46677a2862a1d463a1dedc228e6e55822a141677'
+          test "$(git -C candidate rev-parse HEAD)" = 'fc4da6b2e7e26bf2c424ea3f7e6e0aefa34d5aac'
           test -f candidate/tests/open-signup-lab/DO_NOT_PACKAGE
           python3 candidate/tests/open-signup-lab/latest-snapshot-audit.py candidate snapshot
           cp snapshot/opportunities.json snapshot/conditions.json candidate/
