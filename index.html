@@ -106,11 +106,29 @@ const searchQuery=compileTerms;
 function searchScore(doc,terms){return scoreFields(doc,terms).score}
 function markSearch(node,value,terms){let t=String(value??'');node.replaceChildren();let words=terms.flatMap(x=>[x.w,...x.alt]).filter(Boolean).sort((a,b)=>b.length-a.length);if(!words.length){node.textContent=t;return}let re=new RegExp(words.map(w=>[...w].join('\\s*')).join('|'),'giu');let last=0;for(let m of t.matchAll(re)){node.append(document.createTextNode(t.slice(last,m.index)),el('mark',m[0]));last=m.index+m[0].length}node.append(document.createTextNode(t.slice(last)))}
 
-let liteManifest=null,detailCache=new Map();
-async function jsonFetch(path){let r=await fetch(path);if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
+let liteManifest=null,detailCache=new Map(),detailRetryPaths=new Set();
+async function jsonFetch(path,options){let r=await fetch(path,options);if(!r.ok)throw Error('HTTP '+r.status);return r.json()}
 async function loadIndex(){try{let j=await jsonFetch('./lite/index.json');if(j.schemaVersion!==1||!j.detailShards||!Array.isArray(j.data)||j.data.length!==j.totalCount)throw Error('Invalid index');liteManifest=j.detailShards;return j}catch{liteManifest=null;return jsonFetch('./opportunities.json')}}
 async function loadConditions(){if(liteManifest){try{let j=await jsonFetch('./lite/conditions-lite.json');if(j.schemaVersion!==1||!Array.isArray(j.codes)||!j.data||Object.keys(j.data).length!==j.totalCount)throw Error('Invalid conditions');let result=Object.create(null);for(let [id,values] of Object.entries(j.data)){if(!Array.isArray(values)||values.length!==j.codes.length)throw Error('Invalid row');result[id]=Object.fromEntries(j.codes.map((k,i)=>[k,values[i]]))}if(data.some(x=>!x.externalSource&&!result[x['서비스ID']]))throw Error('Missing conditions');return result}catch{}}let j=await jsonFetch('./conditions.json');if(!j.data||typeof j.data!=='object'||Array.isArray(j.data))throw Error('Invalid data');return j.data}
-async function getDetail(x){if(x.externalSource)return x;if(!liteManifest)return x;let id=x['서비스ID'];let hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id));let bucket=new Uint8Array(hash)[0].toString(16).padStart(2,'0');let path=liteManifest[bucket];if(!/^details\/[0-9a-f]{2}-[0-9a-f]{24}\.json$/.test(path||''))throw Error('Invalid shard');if(!detailCache.has(path)){let promise=jsonFetch('./lite/'+path).catch(e=>{detailCache.delete(path);throw e});detailCache.set(path,promise)}let rows=await detailCache.get(path);if(!Object.hasOwn(rows,id))throw Error('Missing detail');return {...x,...rows[id]}}
+async function getDetail(x){
+ if(x.externalSource||!liteManifest)return x;
+ let id=x['서비스ID'],hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id)),bucket=new Uint8Array(hash)[0].toString(16).padStart(2,'0'),path=liteManifest[bucket];
+ if(!/^details\/[0-9a-f]{2}-[0-9a-f]{24}\.json$/.test(path||''))throw Error('Invalid shard');
+ if(!detailCache.has(path))detailCache.set(path,jsonFetch('./lite/'+path,detailRetryPaths.has(path)?{cache:'reload'}:undefined));
+ const pending=detailCache.get(path);
+ try{
+  const rows=await pending;
+  if(!rows||typeof rows!=='object'||Array.isArray(rows)||!Object.hasOwn(rows,id))throw Error('Missing detail');
+  const value=rows[id];
+  if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Invalid detail');
+  if(detailCache.get(path)===pending)detailRetryPaths.delete(path);
+  return {...x,...value};
+ }catch(e){
+  // Evict only the failed request; a later retry may already own this path.
+  if(detailCache.get(path)===pending){detailCache.delete(path);detailRetryPaths.add(path)}
+  throw e;
+ }
+}
 function attachDetail(d,x){let body=el('div');d.append(body);if(x.externalSource){body.append(el('p','외부 공고는 기본 정보만 제공합니다. 신청 자격·지원 내용은 공식 안내를 확인하세요.'));return;}let loaded=false,busy=false;async function show(){if(!d.open||loaded||busy)return;busy=true;body.replaceChildren(el('p','상세 정보 불러오는 중…'));try{let row=await getDetail(x);body.replaceChildren();for(let k of ['지원대상','선정기준','지원내용','신청방법','접수기관','전화문의'])body.append(el('strong',k),el('p',val(row,k)||'공식 안내 확인'));loaded=true}catch{let retry=el('button','다시 시도');retry.onclick=show;body.replaceChildren(el('p','상세 정보를 불러오지 못했습니다. 공식 안내를 확인하거나 다시 시도하세요.'),retry)}finally{busy=false}}d.addEventListener('toggle',show)}
 
 const $=id=>document.getElementById(id);let data=[],page=1,only=false,ready=false;const size=24;let saved=new Set(),saveMode='guest',saveBusy=false,member=false,memberIdentity=null,memberEpoch=0,profileMode='guest',profileBusy=false;let sourceAvailability={gov24:false,kstartup:false},seenThrough=null;function el(tag,text,cls){let n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}function val(x,k){return String(x[k]??'').trim()}let conditions=null,profile=null;const traits={JA0320:'대학생·대학원생',JA0326:'근로자·직장인',JA0327:'구직자·실업자',JA1101:'예비창업자',JA1102:'영업 중',JA0404:'1인 가구',JA0412:'무주택 세대'};for(const [code,name] of Object.entries(traits)){let l=el('label'),c=el('input');c.type='checkbox';c.value=code;l.append(c,document.createTextNode(name));$('traits').append(l)}const traitInputs=()=>[...$('traits').querySelectorAll('input')];
